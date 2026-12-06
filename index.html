@@ -23,7 +23,7 @@
   --sumi-3:     #6E6E78;  /* 薄墨 - キャプション */
   --sumi-4:     #B8B5A8;  /* 灰 - 罫線 */
   --shu:        #C8553D;  /* 朱 - 主アクセント */
-  --shu-deep:   #A8442F;
+  --shu-deep:   #A0402C;  /* 濃い朱 - 文字用。紙・生成・古紙・淡い朱の上で 4.5:1 以上(旧 #A8442F は淡い朱の上で 4.31:1)。朱(--shu)は面と線と大きな字 */
   --shu-pale:   #F4D5CB;
   --ai:         #1B4965;  /* 藍 - 副アクセント */
   --ai-deep:    #0F2D44;
@@ -91,7 +91,7 @@ a { color: var(--shu); text-decoration: none; }
   font: 800 9px/1 var(--sans-en);
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--shu);
+  color: var(--shu-deep);
   margin-bottom: 10px;
   display: flex;
   align-items: center;
@@ -523,6 +523,11 @@ a { color: var(--shu); text-decoration: none; }
 .alert-card.alert-red    { background: #FBE5DD; color: var(--red); border-color: #F0C0B0; }
 .alert-card.alert-orange { background: #FAEFD8; color: var(--orange); border-color: #E5C5A0; }
 .alert-card.alert-yellow { background: #FAF5DA; color: #806430; border-color: #D8C290; }
+/* 残日数の段(担当患者の表)。上のカードと同じ対応: 期限切れ=赤、7日以内=橙、30日以内=黄 */
+.days-left { font-weight: 700; }
+.days-left.lv-red    { color: var(--red); }
+.days-left.lv-orange { color: var(--orange); }
+.days-left.lv-yellow { color: #806430; font-weight: 600; }
 .alert-card.alert-green  { background: #EFF2E4; color: var(--moegi-deep); border-color: #C5D2A8; }
 .alert-num {
   font-size: 28px;
@@ -562,7 +567,10 @@ a { color: var(--shu); text-decoration: none; }
 }
 .demo-banner a { color: #FBBF24; text-decoration: underline; margin-left: 8px; }
 body.mode-demo .demo-banner { display: block; }
-body.mode-demo main { padding-bottom: 40px; }
+/* 下の固定帯の高さ(JS が実際の高さを入れる。折り返すと高くなる)。サイドバーは帯の上で終え、奥付のリンクを帯に隠さない */
+body.mode-demo { --demo-band-h: 40px; }
+body.mode-demo .sidebar { bottom: var(--demo-band-h); height: auto; }
+body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 
 /* ===== KPI Help Modal ===== */
 .kpi-help-overlay {
@@ -710,7 +718,7 @@ body.mode-demo main { padding-bottom: 40px; }
   font-weight: 800;
   font-size: 11px;
   letter-spacing: 0.14em;
-  color: var(--shu);
+  color: var(--shu-deep);
   text-transform: uppercase;
   margin: 24px 0 12px 0;
   padding-bottom: 6px;
@@ -2715,7 +2723,7 @@ function escapeAttr(s) {
 function renderHandoverItem(label, value) {
   if (!value) return '';
   return `<div style="padding:6px 0;border-bottom:1px dashed var(--border);">
-    <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:var(--shu);text-transform:uppercase;margin-bottom:3px;">${escapeAttr(label)}</div>
+    <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:var(--shu-deep);text-transform:uppercase;margin-bottom:3px;">${escapeAttr(label)}</div>
     <div style="font-size:12.5px;line-height:1.65;">${escapeAttr(value).replace(/\n/g, '<br>')}</div>
   </div>`;
 }
@@ -2765,7 +2773,7 @@ function renderPatients() {
 
     html.push(`<tr class="therapist-group-header" tabindex="0" onclick="toggleTherapistGroup('${safeId}')">
       <td colspan="13" style="background:var(--paper-2,#F4F1E8);padding:14px 16px;cursor:pointer;letter-spacing:0.04em;border-top:1px solid var(--border);">
-        <span id="grp-arrow-${safeId}" style="display:inline-block;width:14px;margin-right:10px;color:var(--shu);font-weight:700;">▼</span>
+        <span id="grp-arrow-${safeId}" style="display:inline-block;width:14px;margin-right:10px;color:var(--shu-deep);font-weight:700;">▼</span>
         <strong style="font-size:14px;">${escapeAttr(ptName)}</strong>
         <span style="color:var(--dim);font-weight:400;font-size:11.5px;margin-left:14px;">担当 ${list.length}名 / 通院中 ${tsubuCount}名${within30 > 0 ? ` / <span style="color:var(--red);font-weight:600">残30日以下 ${within30}名</span>` : ''}</span>
       </td>
@@ -2776,9 +2784,9 @@ function renderPatients() {
       let daysHtml = '<span style="color:var(--dim)">-</span>';
       let rowBg = '';
       if (daysLeft !== null) {
-        if (daysLeft <= 0) { daysHtml = `<span style="color:var(--red);font-weight:700">期限切れ</span>`; rowBg = 'background:#FBE5DD;'; }
-        else if (daysLeft <= 7) { daysHtml = `<span style="color:var(--red);font-weight:700">${daysLeft}日</span>`; rowBg = 'background:#FBEFEA;'; }
-        else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span style="color:var(--orange);font-weight:600">${daysLeft}日</span>`; }
+        if (daysLeft <= 0) { daysHtml = `<span class="days-left lv-red">期限切れ</span>`; rowBg = 'background:#FBE5DD;'; }
+        else if (daysLeft <= 7) { daysHtml = `<span class="days-left lv-orange">${daysLeft}日</span>`; rowBg = 'background:#FAEFD8;'; }
+        else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span class="days-left lv-yellow">${daysLeft}日</span>`; }
         else { daysHtml = `${daysLeft}日`; }
       }
       const statusClass = p.status === '通院中' ? 'tsuchu' :
@@ -2829,7 +2837,7 @@ function renderPatients() {
 
       html.push(`<tr class="therapist-group-${safeId} handover-detail" id="handover-${safePid}" style="display:none;">
         <td colspan="13" style="padding:16px 26px;background:#FAFAF7;border-top:1px solid var(--border);border-bottom:2px solid var(--border);">
-          <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--shu);text-transform:uppercase;margin-bottom:12px;">申し送り — ${escapeAttr(p.id)}</div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--shu-deep);text-transform:uppercase;margin-bottom:12px;">申し送り — ${escapeAttr(p.id)}</div>
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0 32px;">${hvHtml}</div>
         </td>
       </tr>`);
@@ -3178,13 +3186,14 @@ function generateDirectorReport() {
   const escapeHtml = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const nl2br = (s) => escapeHtml(s).replace(/\n/g, '<br>');
 
+  // この HTML は保存され(reviews[].directorReport)、印刷用の別窓にも写すため、色はトークンでなく値で書く(濃い朱 #A0402C = --shu-deep、朱 #C8553D = --shu)
   const html = `
     <div class="director-report" style="padding:8px 4px;font-family:'Noto Serif JP',serif;color:#0A0A0F;">
       <h3 style="font-weight:900;font-size:18px;margin:0 0 6px 0;letter-spacing:-0.01em;">リハビリ部門 月次報告</h3>
       <div style="font-size:12px;color:#6E6E78;margin-bottom:24px;">${escapeHtml(m ? m.label : mKey)} / ${escapeHtml(facility)}</div>
 
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">先月の数字(確定値)</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">先月の数字(確定値)</div>
         <div style="font-size:12px;line-height:1.85;">
           実施単位数: <strong>${cur.units} 単位</strong> / 目標 ${targetUnits} 単位 (達成率 ${achievement}%)<br>
           実施患者数(延べ): ${cur.patients} 人 / 新規 ${cur.newPt} 人<br>
@@ -3194,13 +3203,13 @@ function generateDirectorReport() {
 
       ${r.good ? `
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">良かった点</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">良かった点</div>
         <div style="font-size:12px;line-height:1.85;">${nl2br(r.good)}</div>
       </div>` : ''}
 
       ${blocks.length > 0 ? `
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">詰まりポイント</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">詰まりポイント</div>
         <div style="font-size:12px;line-height:1.85;">
           ${blocks.map(b => `・${escapeHtml(b.name)}${b.num ? ` (${escapeHtml(b.num)})` : ''}${b.reason ? ` — ${escapeHtml(b.reason)}` : ''}`).join('<br>')}
         </div>
@@ -3208,7 +3217,7 @@ function generateDirectorReport() {
 
       ${action.content ? `
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">来月の運用変更</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">来月の運用変更</div>
         <div style="font-size:12px;line-height:1.85;">
           ${escapeHtml(action.content)}
           ${action.owner || action.metric || action.due ? `<br><span style="color:#6E6E78;font-size:11px;">
@@ -3218,7 +3227,7 @@ function generateDirectorReport() {
       </div>` : ''}
 
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">院長への相談事項</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">院長への相談事項</div>
         <div style="font-size:12px;line-height:1.85;color:#6E6E78;">該当があれば追記してください</div>
       </div>
     </div>
@@ -3557,6 +3566,12 @@ function init() {
 
   // モード表示用クラス(後の Phase でデモバナー等に使う)
   document.body.classList.add(IS_PRODUCT ? 'mode-product' : 'mode-demo');
+  if (!IS_PRODUCT) {
+    const band = document.querySelector('.demo-banner');
+    const syncBand = () => document.body.style.setProperty('--demo-band-h', band.offsetHeight + 'px');
+    syncBand();
+    window.addEventListener('resize', syncBand);
+  }
 
   initMonthSelectors();
   renderDashboard();
