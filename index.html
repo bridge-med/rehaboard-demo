@@ -1251,7 +1251,7 @@ body.mode-demo main { padding-bottom: 40px; }
 
 <!-- ==================== DEMO BANNER ==================== -->
 <div class="demo-banner">
-  Demo Mode — データはリロードで消えます。<a href="https://bridge-med.github.io/bridge-lp/#starter-kits" target="_blank">フル機能版を購入する(¥1,980)</a>
+  Demo Mode — データはリロードで消えます。<a href="https://bridge-med.jp/rehaboard/" target="_blank" rel="noopener">フル機能版の価格と条件を見る(¥1,980)</a>
 </div>
 
 <!-- ==================== KPI HELP MODAL ==================== -->
@@ -1679,6 +1679,50 @@ function renderCurrentPage(page) {
   else if (page === 'monthly-review') renderMonthlyReviewPage();
   else if (page === 'targets') renderTargets();
   else if (page === 'settings') renderSettings();
+}
+
+// ===================================================================
+// MONTHS THROUGH TODAY(商品版: 保存済みの最後の月から今月までを足す)
+// ===================================================================
+function monthKeyOf(y, m) { return `${y}-${String(m).padStart(2, '0')}`; }
+
+function countWeekdays(y, m) {
+  // 土日を除いた日数。祝日は数えない(設定の「営業日数」で直せる)
+  let n = 0;
+  const d = new Date(y, m - 1, 1);
+  while (d.getMonth() === m - 1) {
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) n++;
+    d.setDate(d.getDate() + 1);
+  }
+  return n;
+}
+
+function ensureMonthsThroughToday() {
+  if (!IS_PRODUCT || MONTHS.length === 0) return;
+  const now = new Date();
+  const ty = now.getFullYear(), tm = now.getMonth() + 1;
+  const last = MONTHS[MONTHS.length - 1];
+  let y = last.year, m = last.month;
+  while (y * 12 + m < ty * 12 + tm) {
+    const prevKey = monthKeyOf(y, m);
+    m++; if (m > 12) { m = 1; y++; }
+    const k = monthKeyOf(y, m);
+    MONTHS.push({ key: k, label: `${y}年${m}月`, year: y, month: m, bizDays: countWeekdays(y, m) });
+    // 目標は前の月の値を初期値に写す(目標設定の画面で直せる)
+    if (!deptTargets[k]) deptTargets[k] = Object.assign({ units: 0, patients: 0, newPt: 0, plans: 0 }, deptTargets[prevKey] || {});
+    if (!ptTargets[k]) ptTargets[k] = Object.assign({}, ptTargets[prevKey] || {});
+    if (!ptDetailTargets[k]) ptDetailTargets[k] = JSON.parse(JSON.stringify(ptDetailTargets[prevKey] || {}));
+    if (!dailyData[k]) dailyData[k] = {};
+    PTS.forEach(p => {
+      if (!dailyData[k][p.id]) dailyData[k][p.id] = [];
+      if (ptTargets[k][p.id] == null) ptTargets[k][p.id] = 0;
+      if (!ptDetailTargets[k][p.id]) ptDetailTargets[k][p.id] = { patients: 0, newPt: 0, plans: 0 };
+    });
+  }
+  const idx = MONTHS.findIndex(x => x.key === monthKeyOf(ty, tm));
+  if (idx >= 0) currentMonthIdx = idx;
+  else if (currentMonthIdx >= MONTHS.length) currentMonthIdx = MONTHS.length - 1; // 読み込んだ JSON の月が少ないとき
 }
 
 // ===================================================================
@@ -2155,8 +2199,12 @@ function updateMissingDates() {
   if (!md || !md[ptId]) return;
   const enteredDates = new Set(md[ptId].map(d => d.date));
   const allBiz = getBusinessDates(cm().year, cm().month, cm().bizDays, cm().bizDays);
-  // For April, only check dates up to the 10th business day
-  const checkDates = currentMonthIdx === 3 ? allBiz.slice(0, 10) : allBiz;
+  // デモ: 4月のサンプルは10営業日分だけ。商品版: 今日までの営業日を見る
+  const now = new Date(); // 端末の日付で比べる(toISOString は UTC のため、朝 9 時前は前日になる)
+  const todayIso = monthKeyOf(now.getFullYear(), now.getMonth() + 1) + '-' + String(now.getDate()).padStart(2, '0');
+  const checkDates = IS_DEMO
+    ? (currentMonthIdx === 3 ? allBiz.slice(0, 10) : allBiz)
+    : allBiz.filter(d => d <= todayIso);
   const missing = checkDates.filter(d => !enteredDates.has(d));
 
   const indicator = document.getElementById('missingDatesIndicator');
@@ -3336,6 +3384,8 @@ function importData(event) {
         const el = document.getElementById('facilityName');
         if (el) el.value = s.facilityName;
       }
+      ensureMonthsThroughToday();
+      initMonthSelectors();
       saveState();
       renderAll();
       toast('インポートしました');
@@ -3442,6 +3492,10 @@ function init() {
       console.log('Loaded saved state from local storage.');
     }
   }
+
+  // 商品版: 保存済みの最後の月から今月までを足し、今月を開く(保存は次の操作のとき。
+  // ここで保存すると、初回ウィザードが「設定済み」と見なして出なくなる)
+  ensureMonthsThroughToday();
 
   // モード表示用クラス(後の Phase でデモバナー等に使う)
   document.body.classList.add(IS_PRODUCT ? 'mode-product' : 'mode-demo');
