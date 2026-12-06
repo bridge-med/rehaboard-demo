@@ -29,7 +29,7 @@
   --ai-deep:    #0F2D44;
   --ai-pale:    #C5D4E0;
   --moegi:      #8A9A5B;  /* 萌黄 - 達成・呼吸 */
-  --moegi-deep: #6B7A4F;
+  --moegi-deep: #4F5C38;  /* 濃い萌黄 - 文字用。紙・生成・古紙・淡い萌黄の上で 4.5:1 以上(旧 #6B7A4F は 3〜4.4:1) */
   --moegi-pale: #C8D4B0;
   --taisha:     #8B5A2B;  /* 代赭 - 注意・未達 */
   --taisha-deep:#6B4420;
@@ -39,6 +39,7 @@
   --bg: var(--kami); --white: #ffffff; --border: rgba(10,10,15,0.08);
   --text: var(--sumi); --dim: var(--sumi-3); --primary: var(--shu);
   --green: var(--moegi); --orange: var(--taisha); --red: var(--shu-deep);
+  /* 萌黄(--green)は面と線(棒・輪・罫)の色。萌黄の文字は --moegi-deep で書く */
   /* 途中から使われていた旧名(定義が抜けていて、モーダルの見出しの帯が透明になっていた) */
   --ink: var(--sumi); --ink-2: var(--sumi-2); --ink-3: var(--sumi-3);
   --paper: var(--kami); --paper-2: var(--kami-2); --paper-3: var(--kami-3);
@@ -150,7 +151,7 @@ a { color: var(--shu); text-decoration: none; }
   padding: 16px 24px;
   border-top: 1px solid var(--border);
   font: 500 10px/1.6 var(--mono);
-  color: var(--sumi-4);
+  color: var(--sumi-3);
   letter-spacing: 0.04em;
 }
 .sidebar-foot a { color: var(--sumi-3); }
@@ -265,7 +266,7 @@ a { color: var(--shu); text-decoration: none; }
 .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
 .chart-bar {
   width: 80%; min-width: 4px; max-width: 40px; background: var(--primary); border-radius: 3px 3px 0 0;
-  transition: height 0.4s; position: relative; cursor: pointer;
+  transition: height 0.4s; position: relative; cursor: default; /* 押す操作はない(数字は重ねたときの吹き出しだけ) */
 }
 .chart-bar.target-bar { background: var(--kami-3); }
 .chart-bar-group { display: flex; gap: 2px; align-items: flex-end; flex: 1; justify-content: center; height: 100%; }
@@ -398,7 +399,7 @@ a { color: var(--shu); text-decoration: none; }
   transition: border-color .15s ease;
 }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-  outline: none; border-color: var(--sumi);
+  outline: none; border-color: var(--sumi); box-shadow: 0 0 0 1px var(--sumi);
 }
 .form-group textarea { resize: vertical; min-height: 60px; }
 .btn {
@@ -501,6 +502,7 @@ a { color: var(--shu); text-decoration: none; }
   .form-grid { grid-template-columns: 1fr; }
   .target-grid { grid-template-columns: repeat(2, 1fr); }
   .page-header { padding-top: 48px; }
+  .sidebar-header { padding-top: 64px; } /* 開いた目次の題が、左上のメニューの釦に隠れないように */
 }
 
 /* ===== Patients(担当患者リスト) ===== */
@@ -519,7 +521,7 @@ a { color: var(--shu); text-decoration: none; }
   border: 1px solid var(--border);
 }
 .alert-card.alert-red    { background: #FBE5DD; color: var(--red); border-color: #F0C0B0; }
-.alert-card.alert-orange { background: #FAEFD8; color: #B26B40; border-color: #E5C5A0; }
+.alert-card.alert-orange { background: #FAEFD8; color: var(--orange); border-color: #E5C5A0; }
 .alert-card.alert-yellow { background: #FAF5DA; color: #806430; border-color: #D8C290; }
 .alert-card.alert-green  { background: #EFF2E4; color: var(--moegi-deep); border-color: #C5D2A8; }
 .alert-num {
@@ -872,7 +874,7 @@ body.mode-demo main { padding-bottom: 40px; }
     <div class="nav-item" role="button" tabindex="0" onclick="openKpiHelp()"><span class="icon"><svg><use href="#m-doc"/></svg></span>KPI 辞書</div>
   </nav>
   <div class="sidebar-foot">
-    BRIDGE<span style="color:var(--shu)">.</span><br>
+    BRIDGE<span style="color:var(--shu)" aria-hidden="true">.</span><br>
     <a href="https://bridge-med.github.io/bridge-lp/" target="_blank">他プロダクトを見る →</a>
   </div>
 </aside>
@@ -1799,6 +1801,8 @@ function colorForPct(p) {
   if (p >= 60) return 'var(--orange)';
   return 'var(--red)';
 }
+// 文字に使うときの色。萌黄は面と線の色なので、文字は濃い萌黄にする(ほかの色はそのまま)
+function inkOf(c) { return c === 'var(--green)' ? 'var(--moegi-deep)' : c; }
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -1882,10 +1886,10 @@ function renderKPIs() {
     const c = k.isCancel ? (parseFloat(k.value) <= 5 ? 'var(--green)' : 'var(--orange)') : colorForPct(k.pct);
     return `<div class="kpi-card">
       <div class="kpi-label">${k.label}</div>
-      <div class="kpi-value" style="color:${c}">${k.value}</div>
+      <div class="kpi-value" style="color:${inkOf(c)}">${k.value}</div>
       <div class="kpi-target">${k.target}</div>
       <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${Math.min(100,k.pct)}%;background:${c}"></div></div>
-      <div class="kpi-pct" style="color:${c}">${k.pct}%</div>
+      <div class="kpi-pct" style="color:${inkOf(c)}">${k.pct}%</div>
     </div>`;
   }).join('');
 }
@@ -2056,7 +2060,7 @@ function renderPace() {
   detail.innerHTML = `
     <div>営業日消化率: <strong>${progressPct}%</strong> (${elapsed}/${m.bizDays}日)</div>
     <div>達成率: <strong>${achievePct}%</strong> (${units.toLocaleString()}/${target.toLocaleString()}単位)</div>
-    <div>ペース比: <strong style="color:${achievePct >= progressPct ? 'var(--green)' : 'var(--orange)'}">${ratio}</strong> ${achievePct >= progressPct ? '(目標ペース以上)' : '(目標ペース未満)'}</div>
+    <div>ペース比: <strong style="color:${achievePct >= progressPct ? 'var(--moegi-deep)' : 'var(--orange)'}">${ratio}</strong> ${achievePct >= progressPct ? '(目標ペース以上)' : '(目標ペース未満)'}</div>
   `;
 
   // Remaining
@@ -2071,7 +2075,7 @@ function renderPace() {
       <div style="border-left:1px solid #bfdbfe;padding-left:20px;">
         <div class="sub">現在の1日平均: <strong>${avgDaily}単位</strong></div>
         <div class="sub">残り必要単位: <strong>${remainingUnits.toLocaleString()}単位</strong></div>
-        <div class="sub" style="color:${dailyNeeded <= avgDaily ? 'var(--green)' : 'var(--orange)'}">
+        <div class="sub" style="color:${dailyNeeded <= avgDaily ? 'var(--moegi-deep)' : 'var(--orange)'}">
           ${dailyNeeded <= avgDaily ? '現ペースで達成可能' : `1日あたり${dailyNeeded - avgDaily}単位の上積みが必要`}
         </div>
       </div>
@@ -2102,7 +2106,7 @@ function renderYesterday() {
     else if (ratio < 0.7) flag = '<div class="flag flag-warn">▲ 要フォロー</div>';
     return `<div class="yesterday-pt">
       <div class="name">${pt.name}</div>
-      <div class="units" style="color:${ratio >= 1 ? 'var(--green)' : ratio >= 0.7 ? 'var(--text)' : 'var(--orange)'}">${entry.units}単位</div>
+      <div class="units" style="color:${ratio >= 1 ? 'var(--moegi-deep)' : ratio >= 0.7 ? 'var(--text)' : 'var(--orange)'}">${entry.units}単位</div>
       <div style="font-size:12px;color:var(--dim);">患者${entry.patients}名 / 目標${tgt}単位</div>
       ${flag}
     </div>`;
@@ -2150,7 +2154,8 @@ function renderPtList() {
     const dailyTgt = target > 0 ? Math.round(target / cm().bizDays) : 0;
     const trendHtml = last3.map(d => {
       const ratio = dailyTgt > 0 ? d.units / dailyTgt : 0;
-      const bg = ratio >= 1 ? 'var(--green)' : ratio >= 0.7 ? 'var(--orange)' : 'var(--red)';
+      // 白い数字を載せる面なので、萌黄は濃い萌黄にする(白との差 4.5:1 以上)
+      const bg = ratio >= 1 ? 'var(--moegi-deep)' : ratio >= 0.7 ? 'var(--orange)' : 'var(--red)';
       return `<div class="trend-dot" style="background:${bg}" title="${d.date}: ${d.units}単位">${d.units}</div>`;
     }).join('');
 
@@ -2165,14 +2170,14 @@ function renderPtList() {
       <td><strong>${pt.name}</strong></td>
       <td>${units}</td>
       <td>${target}</td>
-      <td style="color:${colorForPct(aPct)};font-weight:600;">${aPct}%</td>
+      <td style="color:${inkOf(colorForPct(aPct))};font-weight:600;">${aPct}%</td>
       <td><div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.min(100,aPct)}%;background:${colorForPct(aPct)}"></div></div></td>
       <td><div class="trend-dots">${trendHtml}</div></td>
       <td>${patients}</td>
       <td>${newPt}</td>
       <td>${plans}</td>
       <td>${cancel}</td>
-      <td style="color:${mom.startsWith('+') ? 'var(--green)' : mom.startsWith('-') ? 'var(--red)' : 'var(--dim)'}">${mom}</td>
+      <td style="color:${mom.startsWith('+') ? 'var(--moegi-deep)' : mom.startsWith('-') ? 'var(--red)' : 'var(--dim)'}">${mom}</td>
       <td>${statusBadgeForPace(aPct, progressPct)}</td>
     `;
     tbody.appendChild(row);
@@ -2185,7 +2190,7 @@ function renderPtList() {
         <span style="color:var(--dim)">${d.date.slice(5)}</span>
         <strong>${d.units}u</strong>
         <span>${d.patients}名</span>
-        ${d.newPatients ? '<span style="color:var(--green)">新規</span>' : ''}
+        ${d.newPatients ? '<span style="color:var(--moegi-deep)">新規</span>' : ''}
         ${d.plans ? '<span style="color:var(--primary)">計画</span>' : ''}
         ${d.cancel ? '<span style="color:var(--red)">C:' + d.cancel + '</span>' : ''}
         ${d.notes ? '<span style="color:var(--dim)">📝'+d.notes+'</span>' : ''}
@@ -2238,7 +2243,7 @@ function updateMissingDates() {
   if (missing.length > 0) {
     indicator.innerHTML = `<div class="missing-indicator">⚠ 未入力: ${missing.length}日 (${missing.map(d=>d.slice(8)).join(', ')}日)</div>`;
   } else {
-    indicator.innerHTML = '<span style="color:var(--green);font-size:12px;">✓ 入力完了</span>';
+    indicator.innerHTML = '<span style="color:var(--moegi-deep);font-size:12px;">✓ 入力完了</span>';
   }
 }
 
@@ -2534,10 +2539,10 @@ function renderTargets() {
   const diffRow = document.createElement('tr');
   diffRow.className = 'diff-row';
   diffRow.innerHTML = `<td>部門目標との差</td>
-    <td style="color:${sumUnits >= t.units ? 'var(--green)':'var(--red)'}">${sumUnits - t.units >= 0 ? '+' : ''}${sumUnits - t.units}</td>
-    <td style="color:${sumPat >= t.patients ? 'var(--green)':'var(--red)'}">${sumPat - t.patients >= 0 ? '+' : ''}${sumPat - t.patients}</td>
-    <td style="color:${sumNew >= t.newPt ? 'var(--green)':'var(--red)'}">${sumNew - t.newPt >= 0 ? '+' : ''}${sumNew - t.newPt}</td>
-    <td style="color:${sumPlans >= t.plans ? 'var(--green)':'var(--red)'}">${sumPlans - t.plans >= 0 ? '+' : ''}${sumPlans - t.plans}</td>`;
+    <td style="color:${sumUnits >= t.units ? 'var(--moegi-deep)':'var(--red)'}">${sumUnits - t.units >= 0 ? '+' : ''}${sumUnits - t.units}</td>
+    <td style="color:${sumPat >= t.patients ? 'var(--moegi-deep)':'var(--red)'}">${sumPat - t.patients >= 0 ? '+' : ''}${sumPat - t.patients}</td>
+    <td style="color:${sumNew >= t.newPt ? 'var(--moegi-deep)':'var(--red)'}">${sumNew - t.newPt >= 0 ? '+' : ''}${sumNew - t.newPt}</td>
+    <td style="color:${sumPlans >= t.plans ? 'var(--moegi-deep)':'var(--red)'}">${sumPlans - t.plans >= 0 ? '+' : ''}${sumPlans - t.plans}</td>`;
   tbody.appendChild(diffRow);
 }
 
@@ -2773,7 +2778,7 @@ function renderPatients() {
       if (daysLeft !== null) {
         if (daysLeft <= 0) { daysHtml = `<span style="color:var(--red);font-weight:700">期限切れ</span>`; rowBg = 'background:#FBE5DD;'; }
         else if (daysLeft <= 7) { daysHtml = `<span style="color:var(--red);font-weight:700">${daysLeft}日</span>`; rowBg = 'background:#FBEFEA;'; }
-        else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span style="color:#B26B40;font-weight:600">${daysLeft}日</span>`; }
+        else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span style="color:var(--orange);font-weight:600">${daysLeft}日</span>`; }
         else { daysHtml = `${daysLeft}日`; }
       }
       const statusClass = p.status === '通院中' ? 'tsuchu' :
@@ -3080,7 +3085,7 @@ function renderReviewMetrics() {
     if (typeof prevV !== 'number' || typeof curV !== 'number') return '-';
     const d = curV - prevV;
     if (d === 0) return '±0';
-    const color = d > 0 ? 'var(--green)' : 'var(--red)';
+    const color = d > 0 ? 'var(--moegi-deep)' : 'var(--red)';
     return `<span style="color:${color}">${d > 0 ? '+' : ''}${d}</span>`;
   };
 
