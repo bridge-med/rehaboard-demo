@@ -601,6 +601,8 @@ body.mode-demo main { padding-bottom: 40px; }
   border-bottom: 1px solid var(--border);
 }
 .kpi-def-item:last-child { border-bottom: 0; }
+.kpi-help-note { font-size: 12px; line-height: 1.7; color: var(--text); background: var(--kami-2); border-left: 2px solid var(--shu); padding: 10px 14px; margin-bottom: 4px; }
+.kpi-help-note strong { display: block; margin-bottom: 2px; }
 .kpi-def-num {
   flex-shrink: 0;
   width: 36px;
@@ -940,7 +942,7 @@ body.mode-demo main { padding-bottom: 40px; }
       <thead>
         <tr>
           <th>名前</th><th>単位数</th><th>目標</th><th>達成率</th><th>進捗</th>
-          <th>直近3日</th><th>患者数</th><th>新規</th><th>計画書</th><th>キャンセル</th>
+          <th>直近3日</th><th>患者数(延べ)</th><th>新規</th><th>計画書</th><th>キャンセル</th>
           <th>前月比</th><th>ステータス</th>
         </tr>
       </thead>
@@ -1193,7 +1195,7 @@ body.mode-demo main { padding-bottom: 40px; }
     <div class="card-title">セラピスト別目標</div>
     <div style="overflow-x:auto;">
       <table class="data-table" id="ptTargetTable">
-        <thead><tr><th>名前</th><th>単位数</th><th>患者数</th><th>新規</th><th>計画書</th></tr></thead>
+        <thead><tr><th>名前</th><th>単位数</th><th>患者数(延べ)</th><th>新規</th><th>計画書</th></tr></thead>
         <tbody id="ptTargetBody"></tbody>
       </table>
     </div>
@@ -1860,7 +1862,7 @@ function renderKPIs() {
       totalSessions += d.patients;
     });
   });
-  // 実施患者数は延べ人数(日ごとに入力した「患者数」の合計)。患者を一人ずつ記録しないため実人数は出せない(KPI 辞書 02 と同じ定義)
+  // 実施患者数は延べ人数(日ごとに入力した「患者数」の合計)。来院を患者ごとには記録しないため実人数は出せない(KPI 辞書 02 と同じ定義)
   const cancelRate = totalSessions > 0 ? (cancelTotal / (totalSessions + cancelTotal) * 100).toFixed(1) : '0.0';
   const cancelTarget = 5.0;
 
@@ -2266,7 +2268,13 @@ function saveInput() {
   }
   if (monthIdx < 0) {
     const first = MONTHS[0], last = MONTHS[MONTHS.length - 1];
-    toast(`${Number(date.slice(0, 4))}年${Number(date.slice(5, 7))}月は入力できる月(${first.label}〜${last.label})の外です。日付を確かめてください`);
+    const ym = `${Number(date.slice(0, 4))}年${Number(date.slice(5, 7))}月`;
+    let why;
+    if (IS_DEMO) why = `デモ版で入力できるのは${first.label}〜${last.label}です`;
+    else if (mKey > last.key) why = `${ym}は先の月のため、まだ入力できません(${last.label}まで)`;
+    else if (mKey < first.key) why = `${ym}は入力できません。記録は${first.label}からです`;
+    else why = `${ym}は入力できる月(${first.label}〜${last.label})の外です。日付を確かめてください`;
+    toast(why);
     return;
   }
   if (!dailyData[mKey]) dailyData[mKey] = {};
@@ -2509,7 +2517,7 @@ function renderTargets() {
     row.innerHTML = `
       <td><strong>${pt.name}</strong></td>
       <td><input class="target-input" type="number" value="${ptTgt}" style="width:100px" data-pt-unit="${pt.id}" aria-label="${escapeAttr(pt.name)} 単位数の目標"></td>
-      <td><input class="target-input" type="number" value="${dtgt.patients}" style="width:80px" data-pt-pat="${pt.id}" aria-label="${escapeAttr(pt.name)} 患者数の目標"></td>
+      <td><input class="target-input" type="number" value="${dtgt.patients}" style="width:80px" data-pt-pat="${pt.id}" aria-label="${escapeAttr(pt.name)} 患者数(延べ)の目標"></td>
       <td><input class="target-input" type="number" value="${dtgt.newPt}" style="width:80px" data-pt-new="${pt.id}" aria-label="${escapeAttr(pt.name)} 新規患者数の目標"></td>
       <td><input class="target-input" type="number" value="${dtgt.plans}" style="width:80px" data-pt-plan="${pt.id}" aria-label="${escapeAttr(pt.name)} 計画書数の目標"></td>
     `;
@@ -3339,21 +3347,21 @@ function wizardSkip() {
 // ===================================================================
 const KPI_DEFINITIONS = [
   { num: '01', name: '月間総単位数', desc: '当月にリハ部門で実施した、すべての単位数の合計', good: '部門目標との比較で「今月のペース」を共有', bad: 'PT別単位数を割って少ないPTを名指しで指摘' },
-  { num: '02', name: '月間実施患者数', desc: '当月にリハを実施した患者の延べ人数(データ入力の「患者数」の月合計)。同じ患者が月に3回来れば3人と数える。RehaBoard は患者を一人ずつ記録しないため、実人数(同じ患者を1人と数える)は出せない', good: '単位数とセットで「広く浅く / 狭く深く」のバランスを見る', bad: '患者数だけで部門の働きを評価する' },
+  { num: '02', name: '月間実施患者数', desc: '当月にリハを実施した患者の延べ人数(データ入力の「患者数」の月合計)。同じ患者が月に3回来れば3人と数える。日々の実績を人数で入力し、来院を患者ごとには記録しないため、実人数(同じ患者を1人と数える)は RehaBoard では出せない', good: '単位数と並べて、1回あたりの単位数(16)の動きを見る', bad: '患者数だけで部門の働きを評価する' },
   { num: '03', name: '新規リハ患者数', desc: '当月に「初めて」リハを開始した患者数', good: '3〜6ヶ月の移動平均でトレンドを見る', bad: '単月の上下だけで広報の効果を判断' },
   { num: '04', name: '初回リハ患者数', desc: '当月に「初回リハ」を実施した患者数', good: '処方→初回のリードタイム把握', bad: '数だけ見て初回到達率の文脈を切る' },
   { num: '05', name: '2回目移行数', desc: '初回後 30日以内に2回目を実施した患者数', good: '初回後フォロー運用の効果測定', bad: 'PT別に出して初回担当のPTを評価' },
   { num: '06', name: '2回目移行率', desc: '2回目移行数 / 初回リハ患者数(%)', good: 'ベースラインからの変化を会話のきっかけに', bad: '他院との単純比較' },
-  { num: '07', name: '30日以内再来数', desc: '前回実施から30日以内に再来した実績のあるユニーク患者数', good: '中長期で見る(3ヶ月移動平均)', bad: '医療的根拠の薄い目標に使う' },
-  { num: '08', name: '30日以内再来率', desc: '30日以内再来数 / 当月に実施した患者の実人数(%)', good: '通院サイクル設計の議論のきっかけ', bad: '「定着率」と言い換えて PT個別評価に転用' },
+  { num: '07', name: '30日以内再来数', desc: '前回実施から30日以内に再来した実績のある患者の実人数', good: '中長期で見る(3ヶ月移動平均)', bad: '医療的根拠の薄い目標に使う' },
+  { num: '08', name: '30日以内再来率', desc: '30日以内再来数 / 当月に実施した患者の実人数(%)。分母は実人数で、02 の延べ人数とは別。07 とともに、患者ごとの来院の記録(カルテ・予約台帳など)から数える', good: '通院サイクル設計の議論のきっかけ', bad: '「定着率」と言い換えて PT個別評価に転用' },
   { num: '09', name: '継続患者数', desc: '過去3ヶ月で2回以上の実施があり、当月も実施した患者数', good: '新患増減との対比で見る', bad: '「継続を増やせ」と直接指示する' },
   { num: '10', name: '離脱患者数', desc: '直近30日来院なし、それ以前60日以内に実績があった患者数', good: '離脱フェーズ別に要因を分解する', bad: '離脱を全部「失敗」と捉える' },
   { num: '11', name: '離脱率', desc: '離脱 / (継続 + 離脱)(%)', good: '過去の自分との比較で動かす', bad: '他施設との比較で「うちは悪い」と判断' },
   { num: '12', name: 'キャンセル数', desc: '当月のキャンセル件数', good: 'リマインド・予約方法変更の効果測定', bad: '「キャンセルする患者」をリスト化して扱う' },
   { num: '13', name: 'キャンセル率', desc: 'キャンセル / (実施 + キャンセル)(%)', good: '予約運用の改善議論のきっかけ', bad: 'PT別に割って評価' },
   { num: '14', name: 'PT別 実施単位数', desc: 'PTごとの当月実施単位数合計', good: '枠の埋まり方の偏りを部門で見る', bad: '名指しで指摘・ランキング表示・評価面談' },
-  { num: '15', name: 'PT別 実施患者数', desc: 'PTごとの当月の延べ患者数(そのPTの「患者数」の月合計。同じ患者も来た回数だけ数える)', good: '担当者交代の引き継ぎ計画に使う', bad: '「もっと患者を見ろ / 絞れ」と短期指示' },
-  { num: '16', name: 'PT別 平均単位数', desc: 'PT別実施単位数 / PT別実施患者数(延べ)。1回の実施あたりの平均単位数', good: '介入濃度の文脈を理解する', bad: '効率の良し悪しで評価' },
+  { num: '15', name: 'PT別 実施患者数', desc: 'PTごとの当月の延べ患者数(そのPTの「患者数」の月合計。同じ患者も来た回数だけ数える)', good: '担当者交代の引き継ぎ計画に使う(引き継ぐ人数は「担当患者」の担当患者数で見る)', bad: '「もっと患者を見ろ / 絞れ」と短期指示' },
+  { num: '16', name: 'PT別 平均単位数', desc: 'PT別実施単位数 / PT別実施患者数(延べ)。1回の実施あたりの平均単位数(患者1人あたりの月の単位数とは別の値)', good: '介入濃度の文脈を理解する', bad: '効率の良し悪しで評価' },
   { num: '17', name: '計画書件数', desc: '当月発行した計画書の件数', good: '月次会議で「今月分は出揃ったか」を確認', bad: '算定可否の判定根拠にする' },
   { num: '18', name: '月次目標単位数', desc: '当月の部門目標(設定値)', good: '会話のための共通点として使う', bad: '達成しないと評価が下がる運用' },
   { num: '19', name: '目標達成率', desc: '月総単位数 / 月次目標単位数(%)', good: '次月の目標と運用の調整議論', bad: 'PT を評価する指標として使う' },
@@ -3362,7 +3370,9 @@ const KPI_DEFINITIONS = [
 function openKpiHelp() {
   const body = document.getElementById('kpiHelpBody');
   if (!body) return;
-  body.innerHTML = KPI_DEFINITIONS.map(k => `
+  // 2026年12月の定義の訂正の告知(購入者が前の定義で読んでいたため。数か月置いてから外してよい)
+  const note = `<div class="kpi-help-note"><strong>2026年12月の訂正</strong>02・15・16 の定義を、画面の計算に合わせて直しました。画面の実施患者数は、初版から日ごとに入力した「患者数」の合計(延べ人数)です。それまでの辞書は「同じ患者を1人と数える」と書いており、画面と食い違っていました。数字の出し方は変わっていません。患者数の目標を実人数で入れていた場合は、「目標設定」で延べ人数に直してください。</div>`;
+  body.innerHTML = note + KPI_DEFINITIONS.map(k => `
     <div class="kpi-def-item">
       <div class="kpi-def-num">${k.num}</div>
       <div class="kpi-def-content">
