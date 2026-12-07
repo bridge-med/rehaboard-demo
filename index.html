@@ -1278,7 +1278,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
     <p style="font-size:12px;color:var(--ink-2);margin:0;">
       フル機能版で使っています。データは、このブラウザの中(LocalStorage)にだけ保存されています。<br>
       別のブラウザや端末へ移すときは、まずここで「JSON エクスポート」をします。移った先では、note の記事の専用リンクから開いて、「JSON インポート」で読み込みます。専用リンクから開かないとデモ版になり、読み込めません。<br>
-      履歴の消去などで、このサイトのデータが消えると、入力したデータも消えてデモ版に戻ります。そのときも専用リンクから開き直し、書き出したファイルを読み込みます。書き出していない分は戻せません。<br>
+      履歴の消去や、Safari でしばらく開かなかったときなどに、このサイトのデータが消えると、入力したデータも消えてデモ版に戻ります。そのときも専用リンクから開き直し、書き出したファイルを読み込みます。書き出していない分は戻せません。<br>
       書き出したファイルには、患者の情報も入ります。置き場所は施設の規程に従ってください。
     </p>
   </div>
@@ -3382,6 +3382,9 @@ function wizardNext() {
 function wizardSkip() {
   if (!confirm('初期設定をスキップしますか?(後で「設定」画面から変更できます)')) return;
   try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); localStorage.setItem(FIRST_STEPS_KEY, 'show'); } catch (e) {}
+  // 見本の施設名は残さない(院長報告の見出しに出るため。空なら「施設名未設定」)
+  const facEl = document.getElementById('facilityName');
+  if (facEl && facEl.value === SAMPLE_FACILITY) { facEl.value = ''; saveState(); }
   hideWizard();
   renderAll();
 }
@@ -3520,7 +3523,7 @@ function importData(event) {
       if (s.dailyData) { Object.keys(dailyData).forEach(k => delete dailyData[k]); Object.assign(dailyData, s.dailyData); }
       if (s.patients) window.patients = s.patients;
       if (s.reviews) window.reviews = s.reviews;
-      if (s.facilityName) {
+      if (typeof s.facilityName === 'string') {
         const el = document.getElementById('facilityName');
         if (el) el.value = s.facilityName;
       }
