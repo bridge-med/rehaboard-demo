@@ -34,6 +34,8 @@
   --taisha:     #8B5A2B;  /* 代赭 - 注意・未達 */
   --taisha-deep:#66401E;  /* 濃い代赭 - 文字用。淡い代赭の上で 4.79:1(旧 #6B4420 は 4.49:1) */
   --taisha-pale:#D4B896;
+  --taisha-wash:#FAEFD8;  /* ごく淡い代赭 - 注意の行・カードの地 */
+  --taisha-line:#E5C5A0;  /* 淡い代赭の枠線 */
 
   /* 旧名とのマッピング(下位互換) */
   --bg: var(--kami); --white: #ffffff; --border: rgba(10,10,15,0.08);
@@ -345,6 +347,8 @@ a { color: var(--shu); text-decoration: none; }
 }
 .data-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--sumi); }
 .data-table tr:hover { background: var(--kami-2); }
+/* セラピスト実績は 12 列。狭い画面で名前が一字ずつ折り返さないよう、枠の中で横に送る */
+#ptTable th, #ptTable td { white-space: nowrap; }
 .data-table tr.expandable { cursor: pointer; }
 .expand-row { display: none; }
 .expand-row.open { display: table-row; }
@@ -522,7 +526,7 @@ a { color: var(--shu); text-decoration: none; }
   border: 1px solid var(--border);
 }
 .alert-card.alert-red    { background: #FBE5DD; color: var(--red); border-color: #F0C0B0; }
-.alert-card.alert-orange { background: #FAEFD8; color: var(--orange); border-color: #E5C5A0; }
+.alert-card.alert-orange { background: var(--taisha-wash); color: var(--orange); border-color: var(--taisha-line); }
 .alert-card.alert-yellow { background: #FAF5DA; color: #806430; border-color: #D8C290; }
 /* 残日数の段(担当患者の表)。上のカードと同じ対応: 期限切れ=赤、7日以内=橙、30日以内=黄 */
 .days-left { font-weight: 700; }
@@ -2814,7 +2818,7 @@ function renderPatients() {
       let rowBg = '';
       if (daysLeft !== null) {
         if (daysLeft <= 0) { daysHtml = `<span class="days-left lv-red">期限切れ</span>`; rowBg = 'background:#FBE5DD;'; }
-        else if (daysLeft <= 7) { daysHtml = `<span class="days-left lv-orange">${daysLeft}日</span>`; rowBg = 'background:#FAEFD8;'; }
+        else if (daysLeft <= 7) { daysHtml = `<span class="days-left lv-orange">${daysLeft}日</span>`; rowBg = 'background:var(--taisha-wash);'; }
         else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span class="days-left lv-yellow">${daysLeft}日</span>`; }
         else { daysHtml = `${daysLeft}日`; }
       }
