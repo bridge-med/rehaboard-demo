@@ -801,6 +801,21 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 }
 .wizard-choice label:hover { border-color: var(--ink, #0A0A0F); }
 .wizard-choice input[type="radio"] { margin-right: 10px; }
+.wizard-choice-sub { display: block; margin: 6px 0 0 24px; font-size: 12px; line-height: 1.6; color: var(--sumi-3); }
+.wizard-step-panel p.wizard-note { margin: 16px 0 0 0; padding: 12px 14px; background: var(--kami-2); color: var(--sumi-2); font-size: 12px; }
+
+/* はじめの3つ(商品版の初回。閉じるまで出す) */
+.first-steps { border-left: 3px solid var(--sumi); }
+.first-steps ol { margin: 0; padding: 0; list-style: none; counter-reset: fs; display: grid; gap: 16px; }
+.first-steps li { counter-increment: fs; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; row-gap: 8px; align-items: start; }
+.first-steps li::before { content: counter(fs); font: 700 13px/28px var(--mono); text-align: center; width: 28px; height: 28px; border: 1.5px solid var(--sumi); border-radius: 50%; }
+.first-steps li.done::before { content: '✓'; background: var(--sumi); color: var(--kami); }
+.first-steps .fs-body { font-size: 13px; line-height: 1.7; color: var(--sumi-2); max-width: 40em; }
+.first-steps .fs-body strong { display: block; color: var(--sumi); font-size: 14px; }
+.first-steps li .btn { grid-column: 2; justify-self: start; min-height: 44px; }
+.first-steps .fs-note { margin: 18px 0 0 0; font-size: 12px; line-height: 1.7; color: var(--sumi-2); max-width: 46em; }
+.first-steps .fs-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.first-steps .fs-actions .btn { min-height: 44px; }
 </style>
 </head>
 <body>
@@ -899,6 +914,8 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
       <button onclick="changeMonth(1)" aria-label="次の月">▶</button>
     </div>
   </div>
+
+  <section class="card first-steps" id="firstSteps" aria-labelledby="firstStepsTitle" hidden></section>
 
   <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -1259,8 +1276,9 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
   <div class="card settings-section" id="licenseInfoCard" style="display:none;">
     <div class="card-title">ライセンス情報</div>
     <p style="font-size:12px;color:var(--ink-2);margin:0;">
-      フル機能版で稼働中です。データはこのブラウザの LocalStorage に保存されています。<br>
-      機種変更時は「JSON エクスポート」でバックアップ→新ブラウザで「JSON インポート」してください。
+      フル機能版で使っています。データは、このブラウザの中(LocalStorage)にだけ保存されています。<br>
+      別のブラウザや端末へ移すときは、ここで「JSON エクスポート」をしてから、移った先で note の記事にある専用リンクを開き、「JSON インポート」で読み込んでください。専用リンクから開かない画面(デモ版)では読み込めません。<br>
+      ブラウザの履歴やサイトのデータを消すと、入力とフル機能版の記憶も消えます。そのときも、専用リンクから開き直して、書き出したファイルを読み込みます。
     </p>
   </div>
 </div>
@@ -1381,22 +1399,22 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
     <div class="wizard-body">
       <div class="wizard-step-panel" id="wizard-step-1">
         <h3>1. 施設情報</h3>
-        <p>施設名を入力してください。後から「設定」画面で変更できます。</p>
+        <p>院長報告の見出しに入る施設名です。後から「設定」で変えられます。</p>
         <div class="form-group">
           <label>施設名</label>
-          <input type="text" id="wizFacility" placeholder="例: BRIDGE整形外科クリニック">
+          <input type="text" id="wizFacility" placeholder="例: ○○整形外科クリニック">
         </div>
       </div>
 
       <div class="wizard-step-panel" id="wizard-step-2" style="display:none;">
         <h3>2. PT 名簿</h3>
-        <p>担当 PT の名前を入力してください。実名・略称どちらでも構いません(院内管理なので、好きな表記で)。</p>
+        <p>担当者の呼び方を入れてください。入っている名前は見本です。実名を使うかは、施設の個人情報保護の規程に従って決めてください。人数の増減は「設定」の名簿でできます。</p>
         <div id="wizPtList"></div>
       </div>
 
       <div class="wizard-step-panel" id="wizard-step-3" style="display:none;">
         <h3>3. 当月の目標</h3>
-        <p>当月の部門目標を設定してください。月の途中で変更したい時は「目標設定」画面でいつでも変えられます。</p>
+        <p>今月の部門の目標です。入っている数は見本なので、部門の目標に書き換えてください。月の途中でも「目標設定」で変えられます。</p>
         <div class="form-grid">
           <div class="form-group"><label>総単位数</label><input type="number" id="wizTargetUnits" placeholder="1500"></div>
           <div class="form-group"><label>患者数(延べ)</label><input type="number" id="wizTargetPatients" placeholder="450"></div>
@@ -1406,12 +1424,13 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
       </div>
 
       <div class="wizard-step-panel" id="wizard-step-4" style="display:none;">
-        <h3>4. サンプルデータ</h3>
-        <p>動作確認用のサンプルデータが入っています。実運用で使う場合は削除してから始めるのがおすすめです。</p>
+        <h3>4. 始め方とデータの置き場所</h3>
+        <p>実際の数字を入れるなら、空の状態から始めてください。</p>
         <div class="wizard-choice">
-          <label><input type="radio" name="wizSample" value="keep" checked> サンプルを残して始める(後で「設定」から削除可能)</label>
-          <label><input type="radio" name="wizSample" value="clear"> サンプルを削除して、空の状態から始める</label>
+          <label><input type="radio" name="wizSample" value="clear" checked> 空の状態から始める</label>
+          <label><input type="radio" name="wizSample" value="keep"> サンプルを残して試す<span class="wizard-choice-sub">2026年1〜4月の数字と、担当患者30名です。実際の入力と混ざるため、試し終えたら「設定」の「全データリセット」で初期設定からやり直せます。</span></label>
         </div>
+        <p class="wizard-note">データは、このブラウザの中にだけ保存されます。入力したデータを外へ送る処理はありません。次からは、このブラウザで同じアドレスを開けば、続きから使えます。</p>
       </div>
     </div>
     <div class="wizard-footer">
@@ -1650,7 +1669,7 @@ function loadState() {
     if (s.ptTargets) { Object.keys(ptTargets).forEach(k => delete ptTargets[k]); Object.assign(ptTargets, s.ptTargets); }
     if (s.ptDetailTargets) { Object.keys(ptDetailTargets).forEach(k => delete ptDetailTargets[k]); Object.assign(ptDetailTargets, s.ptDetailTargets); }
     if (s.dailyData) { Object.keys(dailyData).forEach(k => delete dailyData[k]); Object.assign(dailyData, s.dailyData); }
-    if (s.facilityName) {
+    if (typeof s.facilityName === 'string') {
       const el = document.getElementById('facilityName');
       if (el) el.value = s.facilityName;
     }
@@ -1854,6 +1873,7 @@ function statusBadgeForPace(achievePct, progressPct) {
 // DASHBOARD
 // ===================================================================
 function renderDashboard() {
+  renderFirstSteps();
   renderKPIs();
   renderChart();
   renderPace();
@@ -2220,6 +2240,11 @@ function renderDataInput() {
   const dateEl = document.getElementById('inputDate');
   if (lastDate) {
     dateEl.value = lastDate;
+  } else if (IS_PRODUCT && !dateEl.value) {
+    // まだ入力のない月: 今月なら今日、ほかの月はその月の 1 日を入れておく
+    const now = new Date();
+    const todayKey = monthKeyOf(now.getFullYear(), now.getMonth() + 1);
+    dateEl.value = cmKey() === todayKey ? todayKey + '-' + String(now.getDate()).padStart(2, '0') : cmKey() + '-01';
   }
   // 入力できる日付は、選べる月の初日から最後の月の末日まで
   if (MONTHS.length) {
@@ -3272,6 +3297,8 @@ function printDirectorReport() {
 let wizardStep = 1;
 const WIZARD_TOTAL = 4;
 const WIZARD_DONE_KEY = 'rb_wizard_done';
+const FIRST_STEPS_KEY = 'rb_first_steps'; // 'show' = はじめの3つを出す(初期設定の後、閉じるまで)
+const SAMPLE_FACILITY = 'BRIDGE リハビリテーション病院';
 
 function maybeShowWizard() {
   if (!IS_PRODUCT) return;
@@ -3307,7 +3334,8 @@ function showWizard() {
   // 既存値があれば反映
   const facEl = document.getElementById('facilityName');
   const wizFac = document.getElementById('wizFacility');
-  if (facEl && wizFac && facEl.value) wizFac.value = facEl.value;
+  // 見本の施設名は入れておかない(空のまま進むと、院長報告に見本の名前が出るため)
+  if (facEl && wizFac && facEl.value && facEl.value !== SAMPLE_FACILITY) wizFac.value = facEl.value;
   const mKey = cmKey();
   const t = deptTargets[mKey] || {};
   ['Units','Patients','New','Plans'].forEach(k => {
@@ -3352,8 +3380,52 @@ function wizardNext() {
 
 function wizardSkip() {
   if (!confirm('初期設定をスキップしますか?(後で「設定」画面から変更できます)')) return;
-  try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); } catch (e) {}
+  try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); localStorage.setItem(FIRST_STEPS_KEY, 'show'); } catch (e) {}
   hideWizard();
+  renderAll();
+}
+
+// ===================================================================
+// はじめの3つ(商品版。初期設定の後、ダッシュボードの上に閉じるまで出す)
+// ===================================================================
+function renderFirstSteps() {
+  const el = document.getElementById('firstSteps');
+  if (!el) return;
+  let show = false;
+  try { show = IS_PRODUCT && localStorage.getItem(FIRST_STEPS_KEY) === 'show'; } catch (e) {}
+  el.hidden = !show;
+  if (!show) { el.innerHTML = ''; return; }
+  const md = dailyData[cmKey()] || {};
+  const entered = Object.values(md).some(a => Array.isArray(a) && a.length > 0);
+  const sampleMonth = MONTHS.findIndex(m => m.key === '2026-04');
+  const hasSample = sampleMonth >= 0 && Object.values(dailyData['2026-04'] || {}).some(a => Array.isArray(a) && a.length > 0);
+  el.innerHTML = `
+    <div class="card-title" id="firstStepsTitle">はじめの3つ</div>
+    <ol>
+      <li class="${entered ? 'done' : ''}">
+        <div class="fs-body"><strong>毎日、数字を入れる${entered ? '(今月の入力があります)' : ''}</strong>「データ入力」で、担当者ごとに単位数・患者数などを入れます。この画面の数字とグラフは、その入力から出ます。</div>
+        <button type="button" class="btn btn-secondary" onclick="navigate('data-input')">データ入力を開く</button>
+      </li>
+      <li>
+        <div class="fs-body"><strong>月末に、院長報告を作る</strong>「月次レビュー」で良かった点と詰まりを書き、「院長報告を生成」を押すと、A4 1ページの報告ができます。印刷もそこからできます。</div>
+        <button type="button" class="btn btn-secondary" onclick="navigate('monthly-review')">月次レビューを開く</button>
+      </li>
+      <li>
+        <div class="fs-body"><strong>月に一度、書き出す</strong>データは、このブラウザの中にだけ保存されます。「設定」の「JSON エクスポート」でファイルに書き出しておくと、ブラウザのデータを消したときや端末を移すときに戻せます。</div>
+        <button type="button" class="btn btn-secondary" onclick="navigate('settings')">設定を開く</button>
+      </li>
+    </ol>
+    <p class="fs-note">次からは、このブラウザで同じアドレスを開けば、続きから使えます。別のブラウザや端末では、note の記事にある専用リンクから開いてください。${hasSample ? '<br>残したサンプルの数字は、2026年1〜4月に入っています。' : ''}</p>
+    <div class="fs-actions">
+      ${hasSample ? '<button type="button" class="btn btn-secondary" onclick="setMonth(' + sampleMonth + ')">サンプルの月(2026年4月)を開く</button>' : ''}
+      <button type="button" class="btn btn-secondary" onclick="closeFirstSteps()">この案内を閉じる</button>
+    </div>`;
+}
+
+function closeFirstSteps() {
+  try { localStorage.setItem(FIRST_STEPS_KEY, 'done'); } catch (e) {}
+  renderFirstSteps();
+  toast('案内を閉じました。データの置き場所と移し方は「設定」にあります');
 }
 
 // ===================================================================
@@ -3428,7 +3500,7 @@ function exportData() {
 }
 
 function importData(event) {
-  if (IS_DEMO) { toast('インポートはフル機能版で利用できます'); event.target.value = ''; return; }
+  if (IS_DEMO) { toast('インポートはフル機能版で利用できます。購入済みなら、note の記事の専用リンクから開いてください'); event.target.value = ''; return; }
   const file = event.target.files?.[0];
   if (!file) return;
   if (!confirm('インポートすると現在のデータは上書きされます。続行しますか?')) {
@@ -3471,6 +3543,7 @@ function resetAllData() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(WIZARD_DONE_KEY);
+    localStorage.removeItem(FIRST_STEPS_KEY);
   } catch (e) {}
   toast('リセットしました。リロードします...');
   setTimeout(() => location.reload(), 800);
@@ -3494,9 +3567,10 @@ function printBriefing() {
 function wizardComplete() {
   // 1. 施設名
   const facV = document.getElementById('wizFacility')?.value.trim();
-  if (facV) {
-    const facEl = document.getElementById('facilityName');
-    if (facEl) facEl.value = facV;
+  const facEl = document.getElementById('facilityName');
+  if (facEl) {
+    if (facV) facEl.value = facV;
+    else if (facEl.value === SAMPLE_FACILITY) facEl.value = '';
   }
   // 2. PT名
   document.querySelectorAll('[data-wiz-pt]').forEach(input => {
@@ -3528,8 +3602,8 @@ function wizardComplete() {
     window.patients = [];
     window.reviews = {};
   }
-  // 完了フラグ
-  try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); } catch (e) {}
+  // 完了フラグ(はじめの3つは、閉じるまでダッシュボードに出す)
+  try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); localStorage.setItem(FIRST_STEPS_KEY, 'show'); } catch (e) {}
   saveState();
   hideWizard();
   renderAll();
