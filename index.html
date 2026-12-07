@@ -23,13 +23,13 @@
   --sumi-3:     #6E6E78;  /* 薄墨 - キャプション */
   --sumi-4:     #B8B5A8;  /* 灰 - 罫線 */
   --shu:        #C8553D;  /* 朱 - 主アクセント */
-  --shu-deep:   #A8442F;
+  --shu-deep:   #A0402C;  /* 濃い朱 - 文字用。紙・生成・古紙・淡い朱の上で 4.5:1 以上(旧 #A8442F は淡い朱の上で 4.31:1)。朱(--shu)は面と線と大きな字 */
   --shu-pale:   #F4D5CB;
   --ai:         #1B4965;  /* 藍 - 副アクセント */
   --ai-deep:    #0F2D44;
   --ai-pale:    #C5D4E0;
   --moegi:      #8A9A5B;  /* 萌黄 - 達成・呼吸 */
-  --moegi-deep: #6B7A4F;
+  --moegi-deep: #4F5C38;  /* 濃い萌黄 - 文字用。紙・生成・古紙・淡い萌黄の上で 4.5:1 以上(旧 #6B7A4F は 3〜4.4:1) */
   --moegi-pale: #C8D4B0;
   --taisha:     #8B5A2B;  /* 代赭 - 注意・未達 */
   --taisha-deep:#6B4420;
@@ -39,6 +39,10 @@
   --bg: var(--kami); --white: #ffffff; --border: rgba(10,10,15,0.08);
   --text: var(--sumi); --dim: var(--sumi-3); --primary: var(--shu);
   --green: var(--moegi); --orange: var(--taisha); --red: var(--shu-deep);
+  /* 萌黄(--green)は面と線(棒・輪・罫)の色。萌黄の文字は --moegi-deep で書く */
+  /* 途中から使われていた旧名(定義が抜けていて、モーダルの見出しの帯が透明になっていた) */
+  --ink: var(--sumi); --ink-2: var(--sumi-2); --ink-3: var(--sumi-3);
+  --paper: var(--kami); --paper-2: var(--kami-2); --paper-3: var(--kami-3);
 
   --sidebar-w: 260px;
 
@@ -87,7 +91,7 @@ a { color: var(--shu); text-decoration: none; }
   font: 800 9px/1 var(--sans-en);
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--shu);
+  color: var(--shu-deep);
   margin-bottom: 10px;
   display: flex;
   align-items: center;
@@ -147,7 +151,7 @@ a { color: var(--shu); text-decoration: none; }
   padding: 16px 24px;
   border-top: 1px solid var(--border);
   font: 500 10px/1.6 var(--mono);
-  color: var(--sumi-4);
+  color: var(--sumi-3);
   letter-spacing: 0.04em;
 }
 .sidebar-foot a { color: var(--sumi-3); }
@@ -262,7 +266,7 @@ a { color: var(--shu); text-decoration: none; }
 .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
 .chart-bar {
   width: 80%; min-width: 4px; max-width: 40px; background: var(--primary); border-radius: 3px 3px 0 0;
-  transition: height 0.4s; position: relative; cursor: pointer;
+  transition: height 0.4s; position: relative; cursor: default; /* 押す操作はない(数字は重ねたときの吹き出しだけ) */
 }
 .chart-bar.target-bar { background: var(--kami-3); }
 .chart-bar-group { display: flex; gap: 2px; align-items: flex-end; flex: 1; justify-content: center; height: 100%; }
@@ -373,6 +377,10 @@ a { color: var(--shu); text-decoration: none; }
 
 /* Form */
 .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.form-grid.form-grid-2 { grid-template-columns: 1fr 1fr; }
+@media (max-width: 768px) { .form-grid.form-grid-2 { grid-template-columns: 1fr; } }
+/* キーボードで操作したときの印(目次・開閉できる行) */
+.nav-item:focus-visible, tr[tabindex]:focus-visible { outline: 2px solid var(--shu); outline-offset: -2px; }
 .form-group { display: flex; flex-direction: column; gap: 6px; }
 .form-group label {
   font: 700 10px/1 var(--sans-en);
@@ -391,7 +399,7 @@ a { color: var(--shu); text-decoration: none; }
   transition: border-color .15s ease;
 }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-  outline: none; border-color: var(--sumi);
+  outline: none; border-color: var(--sumi); box-shadow: 0 0 0 1px var(--sumi);
 }
 .form-group textarea { resize: vertical; min-height: 60px; }
 .btn {
@@ -494,6 +502,7 @@ a { color: var(--shu); text-decoration: none; }
   .form-grid { grid-template-columns: 1fr; }
   .target-grid { grid-template-columns: repeat(2, 1fr); }
   .page-header { padding-top: 48px; }
+  .sidebar-header { padding-top: 64px; } /* 開いた目次の題が、左上のメニューの釦に隠れないように */
 }
 
 /* ===== Patients(担当患者リスト) ===== */
@@ -512,9 +521,14 @@ a { color: var(--shu); text-decoration: none; }
   border: 1px solid var(--border);
 }
 .alert-card.alert-red    { background: #FBE5DD; color: var(--red); border-color: #F0C0B0; }
-.alert-card.alert-orange { background: #FAEFD8; color: #B26B40; border-color: #E5C5A0; }
+.alert-card.alert-orange { background: #FAEFD8; color: var(--orange); border-color: #E5C5A0; }
 .alert-card.alert-yellow { background: #FAF5DA; color: #806430; border-color: #D8C290; }
-.alert-card.alert-green  { background: #EFF2E4; color: var(--green); border-color: #C5D2A8; }
+/* 残日数の段(担当患者の表)。上のカードと同じ対応: 期限切れ=赤、7日以内=橙、30日以内=黄 */
+.days-left { font-weight: 700; }
+.days-left.lv-red    { color: var(--red); }
+.days-left.lv-orange { color: var(--orange); }
+.days-left.lv-yellow { color: #806430; font-weight: 600; }
+.alert-card.alert-green  { background: #EFF2E4; color: var(--moegi-deep); border-color: #C5D2A8; }
 .alert-num {
   font-size: 28px;
   font-weight: 800;
@@ -525,7 +539,6 @@ a { color: var(--shu); text-decoration: none; }
   font-size: 11px;
   margin-top: 8px;
   letter-spacing: 0.04em;
-  opacity: 0.85;
 }
 .patient-status-pill {
   display: inline-block;
@@ -534,7 +547,7 @@ a { color: var(--shu); text-decoration: none; }
   font-size: 11px;
   font-weight: 600;
 }
-.patient-status-pill.tsuchu { background: #EFF2E4; color: var(--green); }
+.patient-status-pill.tsuchu { background: #EFF2E4; color: var(--moegi-deep); }
 .patient-status-pill.chudan { background: #FBE5DD; color: var(--red); }
 .patient-status-pill.shuryo { background: var(--paper-3, #EDE8DD); color: var(--dim); }
 .patient-status-pill.sotsugyo { background: #E8E5F2; color: #5e5e8e; }
@@ -554,7 +567,10 @@ a { color: var(--shu); text-decoration: none; }
 }
 .demo-banner a { color: #FBBF24; text-decoration: underline; margin-left: 8px; }
 body.mode-demo .demo-banner { display: block; }
-body.mode-demo main { padding-bottom: 40px; }
+/* 下の固定帯の高さ(JS が実際の高さを入れる。折り返すと高くなる)。サイドバーは帯の上で終え、奥付のリンクを帯に隠さない */
+body.mode-demo { --demo-band-h: 40px; }
+body.mode-demo .sidebar { bottom: var(--demo-band-h); height: auto; }
+body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 
 /* ===== KPI Help Modal ===== */
 .kpi-help-overlay {
@@ -595,6 +611,8 @@ body.mode-demo main { padding-bottom: 40px; }
   border-bottom: 1px solid var(--border);
 }
 .kpi-def-item:last-child { border-bottom: 0; }
+.kpi-help-note { font-size: 12px; line-height: 1.7; color: var(--text); background: var(--kami-2); border-left: 2px solid var(--shu); padding: 10px 14px; margin-bottom: 4px; }
+.kpi-help-note strong { display: block; margin-bottom: 2px; }
 .kpi-def-num {
   flex-shrink: 0;
   width: 36px;
@@ -623,7 +641,7 @@ body.mode-demo main { padding-bottom: 40px; }
   padding-left: 16px;
   position: relative;
 }
-.kpi-def-good { color: var(--green); }
+.kpi-def-good { color: var(--moegi-deep); }
 .kpi-def-bad { color: var(--red); }
 .kpi-def-good::before { content: '◯'; position: absolute; left: 0; }
 .kpi-def-bad::before { content: '×'; position: absolute; left: 0; }
@@ -700,7 +718,7 @@ body.mode-demo main { padding-bottom: 40px; }
   font-weight: 800;
   font-size: 11px;
   letter-spacing: 0.14em;
-  color: var(--shu);
+  color: var(--shu-deep);
   text-transform: uppercase;
   margin: 24px 0 12px 0;
   padding-bottom: 6px;
@@ -839,7 +857,7 @@ body.mode-demo main { padding-bottom: 40px; }
   </defs>
 </svg>
 
-<button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">≡</button>
+<button class="hamburger" onclick="toggleSidebar()" aria-label="メニュー">≡</button>
 <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
 
 <aside class="sidebar" id="sidebar">
@@ -851,20 +869,20 @@ body.mode-demo main { padding-bottom: 40px; }
   </div>
   <nav class="sidebar-nav">
     <div class="nav-section">Main · 主部</div>
-    <div class="nav-item active" onclick="navigate('dashboard')"><span class="icon"><svg><use href="#m-dashboard"/></svg></span>ダッシュボード</div>
-    <div class="nav-item" onclick="navigate('pt-list')"><span class="icon"><svg><use href="#m-people"/></svg></span>セラピスト実績</div>
-    <div class="nav-item" onclick="navigate('patients')"><span class="icon"><svg><use href="#m-clipboard"/></svg></span>担当患者</div>
-    <div class="nav-item" onclick="navigate('data-input')"><span class="icon"><svg><use href="#m-pen"/></svg></span>データ入力</div>
-    <div class="nav-item" onclick="navigate('briefing')"><span class="icon"><svg><use href="#m-doc"/></svg></span>朝礼サマリー</div>
-    <div class="nav-item" onclick="navigate('monthly-review')"><span class="icon"><svg><use href="#m-target"/></svg></span>月次レビュー</div>
+    <div class="nav-item active" role="button" tabindex="0" data-page="dashboard" onclick="navigate('dashboard')"><span class="icon"><svg><use href="#m-dashboard"/></svg></span>ダッシュボード</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="pt-list" onclick="navigate('pt-list')"><span class="icon"><svg><use href="#m-people"/></svg></span>セラピスト実績</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="patients" onclick="navigate('patients')"><span class="icon"><svg><use href="#m-clipboard"/></svg></span>担当患者</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="data-input" onclick="navigate('data-input')"><span class="icon"><svg><use href="#m-pen"/></svg></span>データ入力</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="briefing" onclick="navigate('briefing')"><span class="icon"><svg><use href="#m-doc"/></svg></span>朝礼サマリー</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="monthly-review" onclick="navigate('monthly-review')"><span class="icon"><svg><use href="#m-target"/></svg></span>月次レビュー</div>
     <div class="nav-section">Settings · 管理</div>
-    <div class="nav-item" onclick="navigate('targets')"><span class="icon"><svg><use href="#m-target"/></svg></span>目標設定</div>
-    <div class="nav-item" onclick="navigate('settings')"><span class="icon"><svg><use href="#m-gear"/></svg></span>設定</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="targets" onclick="navigate('targets')"><span class="icon"><svg><use href="#m-target"/></svg></span>目標設定</div>
+    <div class="nav-item" role="button" tabindex="0" data-page="settings" onclick="navigate('settings')"><span class="icon"><svg><use href="#m-gear"/></svg></span>設定</div>
     <div class="nav-section">Reference · 辞書</div>
-    <div class="nav-item" onclick="openKpiHelp()"><span class="icon"><svg><use href="#m-doc"/></svg></span>KPI 辞書</div>
+    <div class="nav-item" role="button" tabindex="0" onclick="openKpiHelp()"><span class="icon"><svg><use href="#m-doc"/></svg></span>KPI 辞書</div>
   </nav>
   <div class="sidebar-foot">
-    BRIDGE<span style="color:var(--shu)">.</span><br>
+    BRIDGE<span style="color:var(--shu)" aria-hidden="true">.</span><br>
     <a href="https://bridge-med.github.io/bridge-lp/" target="_blank">他プロダクトを見る →</a>
   </div>
 </aside>
@@ -876,9 +894,9 @@ body.mode-demo main { padding-bottom: 40px; }
   <div class="page-header">
     <h2 data-ch="01">ダッシュボード</h2>
     <div class="month-selector">
-      <button onclick="changeMonth(-1)">◀</button>
-      <select id="monthSelect" onchange="setMonth(this.value)"></select>
-      <button onclick="changeMonth(1)">▶</button>
+      <button onclick="changeMonth(-1)" aria-label="前の月">◀</button>
+      <select id="monthSelect" onchange="setMonth(this.value)" aria-label="表示する月"></select>
+      <button onclick="changeMonth(1)" aria-label="次の月">▶</button>
     </div>
   </div>
 
@@ -924,9 +942,9 @@ body.mode-demo main { padding-bottom: 40px; }
   <div class="page-header">
     <h2 data-ch="02">セラピスト実績</h2>
     <div class="month-selector">
-      <button onclick="changeMonth(-1)">◀</button>
-      <select id="monthSelect2" onchange="setMonth(this.value)"></select>
-      <button onclick="changeMonth(1)">▶</button>
+      <button onclick="changeMonth(-1)" aria-label="前の月">◀</button>
+      <select id="monthSelect2" onchange="setMonth(this.value)" aria-label="表示する月"></select>
+      <button onclick="changeMonth(1)" aria-label="次の月">▶</button>
     </div>
   </div>
   <div class="card" style="overflow-x:auto;">
@@ -934,7 +952,7 @@ body.mode-demo main { padding-bottom: 40px; }
       <thead>
         <tr>
           <th>名前</th><th>単位数</th><th>目標</th><th>達成率</th><th>進捗</th>
-          <th>直近3日</th><th>患者数</th><th>新規</th><th>計画書</th><th>キャンセル</th>
+          <th>直近3日</th><th>患者数(延べ)</th><th>新規</th><th>計画書</th><th>キャンセル</th>
           <th>前月比</th><th>ステータス</th>
         </tr>
       </thead>
@@ -972,7 +990,7 @@ body.mode-demo main { padding-bottom: 40px; }
       <span class="card-title" style="margin-bottom:0;">担当患者一覧</span>
       <div style="display:flex;gap:8px;align-items:center;">
         <select id="patientFilterPt" onchange="renderPatients()" title="担当者で絞り込み"></select>
-        <select id="patientFilterStatus" onchange="renderPatients()">
+        <select id="patientFilterStatus" onchange="renderPatients()" aria-label="状態で絞り込み">
           <option value="">全状態</option>
           <option value="通院中">通院中のみ</option>
           <option value="中断">中断のみ</option>
@@ -1073,9 +1091,9 @@ body.mode-demo main { padding-bottom: 40px; }
   <div class="page-header">
     <h2 data-ch="06">月次レビュー</h2>
     <div class="month-selector">
-      <button onclick="changeMonth(-1)">◀</button>
-      <select id="monthSelect4" onchange="setMonth(this.value)"></select>
-      <button onclick="changeMonth(1)">▶</button>
+      <button onclick="changeMonth(-1)" aria-label="前の月">◀</button>
+      <select id="monthSelect4" onchange="setMonth(this.value)" aria-label="表示する月"></select>
+      <button onclick="changeMonth(1)" aria-label="次の月">▶</button>
     </div>
   </div>
 
@@ -1091,7 +1109,7 @@ body.mode-demo main { padding-bottom: 40px; }
 
   <div class="card">
     <div class="card-title">2. 良かった点(自由記述・3項目以内)</div>
-    <textarea id="reviewGood" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;" placeholder="例: 新患が前月比+19%で増えた。初回時の説明資料を変えてから、患者から質問が増えた"></textarea>
+    <textarea id="reviewGood" aria-label="良かった点" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;" placeholder="例: 新患が前月比+19%で増えた。初回時の説明資料を変えてから、患者から質問が増えた"></textarea>
   </div>
 
   <div class="card">
@@ -1101,19 +1119,19 @@ body.mode-demo main { padding-bottom: 40px; }
         <thead><tr><th style="width:30%">詰まり</th><th style="width:25%">数字の動き</th><th>思い当たる要因</th></tr></thead>
         <tbody>
           <tr>
-            <td><input type="text" id="reviewBlock1" placeholder="例: 2回目移行率が低下"></td>
-            <td><input type="text" id="reviewBlockNum1" placeholder="72% → 65%"></td>
-            <td><input type="text" id="reviewBlockReason1" placeholder="初回後の予約取り直し運用が変わった"></td>
+            <td><input type="text" id="reviewBlock1" aria-label="詰まり 1" placeholder="例: 2回目移行率が低下"></td>
+            <td><input type="text" id="reviewBlockNum1" aria-label="数字の動き 1" placeholder="72% → 65%"></td>
+            <td><input type="text" id="reviewBlockReason1" aria-label="思い当たる要因 1" placeholder="初回後の予約取り直し運用が変わった"></td>
           </tr>
           <tr>
-            <td><input type="text" id="reviewBlock2" placeholder=""></td>
-            <td><input type="text" id="reviewBlockNum2" placeholder=""></td>
-            <td><input type="text" id="reviewBlockReason2" placeholder=""></td>
+            <td><input type="text" id="reviewBlock2" aria-label="詰まり 2" placeholder=""></td>
+            <td><input type="text" id="reviewBlockNum2" aria-label="数字の動き 2" placeholder=""></td>
+            <td><input type="text" id="reviewBlockReason2" aria-label="思い当たる要因 2" placeholder=""></td>
           </tr>
           <tr>
-            <td><input type="text" id="reviewBlock3" placeholder=""></td>
-            <td><input type="text" id="reviewBlockNum3" placeholder=""></td>
-            <td><input type="text" id="reviewBlockReason3" placeholder=""></td>
+            <td><input type="text" id="reviewBlock3" aria-label="詰まり 3" placeholder=""></td>
+            <td><input type="text" id="reviewBlockNum3" aria-label="数字の動き 3" placeholder=""></td>
+            <td><input type="text" id="reviewBlockReason3" aria-label="思い当たる要因 3" placeholder=""></td>
           </tr>
         </tbody>
       </table>
@@ -1148,7 +1166,7 @@ body.mode-demo main { padding-bottom: 40px; }
 
   <div class="card">
     <div class="card-title">5. スタッフへの共有文言(朝礼で読み上げる用)</div>
-    <textarea id="reviewShare" rows="6" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;" placeholder="数字は責めるためじゃなくて、部門の流れを整えるためにある — というスタンスを毎月言葉に残す"></textarea>
+    <textarea id="reviewShare" aria-label="スタッフへの共有文言" rows="6" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:13px;" placeholder="数字は責めるためじゃなくて、部門の流れを整えるためにある — というスタンスを毎月言葉に残す"></textarea>
   </div>
 
   <div class="card">
@@ -1172,9 +1190,9 @@ body.mode-demo main { padding-bottom: 40px; }
   <div class="page-header">
     <h2 data-ch="05">目標設定</h2>
     <div class="month-selector">
-      <button onclick="changeMonth(-1)">◀</button>
-      <select id="monthSelect3" onchange="setMonth(this.value)"></select>
-      <button onclick="changeMonth(1)">▶</button>
+      <button onclick="changeMonth(-1)" aria-label="前の月">◀</button>
+      <select id="monthSelect3" onchange="setMonth(this.value)" aria-label="表示する月"></select>
+      <button onclick="changeMonth(1)" aria-label="次の月">▶</button>
     </div>
   </div>
 
@@ -1187,7 +1205,7 @@ body.mode-demo main { padding-bottom: 40px; }
     <div class="card-title">セラピスト別目標</div>
     <div style="overflow-x:auto;">
       <table class="data-table" id="ptTargetTable">
-        <thead><tr><th>名前</th><th>単位数</th><th>患者数</th><th>新規</th><th>計画書</th></tr></thead>
+        <thead><tr><th>名前</th><th>単位数</th><th>患者数(延べ)</th><th>新規</th><th>計画書</th></tr></thead>
         <tbody id="ptTargetBody"></tbody>
       </table>
     </div>
@@ -1203,7 +1221,7 @@ body.mode-demo main { padding-bottom: 40px; }
 
   <div class="card settings-section">
     <div class="card-title">施設情報</div>
-    <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="form-grid form-grid-2">
       <div class="form-group">
         <label>施設名</label>
         <input type="text" id="facilityName" value="BRIDGE リハビリテーション病院">
@@ -1381,7 +1399,7 @@ body.mode-demo main { padding-bottom: 40px; }
         <p>当月の部門目標を設定してください。月の途中で変更したい時は「目標設定」画面でいつでも変えられます。</p>
         <div class="form-grid">
           <div class="form-group"><label>総単位数</label><input type="number" id="wizTargetUnits" placeholder="1500"></div>
-          <div class="form-group"><label>患者数</label><input type="number" id="wizTargetPatients" placeholder="120"></div>
+          <div class="form-group"><label>患者数(延べ)</label><input type="number" id="wizTargetPatients" placeholder="450"></div>
           <div class="form-group"><label>新規患者数</label><input type="number" id="wizTargetNew" placeholder="20"></div>
           <div class="form-group"><label>計画書数</label><input type="number" id="wizTargetPlans" placeholder="18"></div>
         </div>
@@ -1458,10 +1476,10 @@ const PTS = [
 
 // Monthly department targets
 const deptTargets = {
-  '2026-01': { units: 1200, patients: 100, newPt: 15, plans: 12 },
-  '2026-02': { units: 1300, patients: 110, newPt: 18, plans: 14 },
-  '2026-03': { units: 1400, patients: 115, newPt: 20, plans: 16 },
-  '2026-04': { units: 1500, patients: 120, newPt: 22, plans: 18 },
+  '2026-01': { units: 1200, patients: 400, newPt: 15, plans: 12 },
+  '2026-02': { units: 1300, patients: 440, newPt: 18, plans: 14 },
+  '2026-03': { units: 1400, patients: 520, newPt: 20, plans: 16 },
+  '2026-04': { units: 1500, patients: 460, newPt: 22, plans: 18 },
 };
 
 // PT individual targets (units per month)
@@ -1474,10 +1492,10 @@ const ptTargets = {
 
 // PT patient/new/plan targets
 const ptDetailTargets = {
-  '2026-01': { tanaka:{patients:24,newPt:4,plans:3}, sato:{patients:22,newPt:3,plans:3}, suzuki:{patients:20,newPt:3,plans:2}, yamada:{patients:18,newPt:3,plans:2}, kimura:{patients:16,newPt:2,plans:2} },
-  '2026-02': { tanaka:{patients:26,newPt:5,plans:3}, sato:{patients:24,newPt:4,plans:3}, suzuki:{patients:22,newPt:3,plans:3}, yamada:{patients:20,newPt:3,plans:3}, kimura:{patients:18,newPt:3,plans:2} },
-  '2026-03': { tanaka:{patients:28,newPt:5,plans:4}, sato:{patients:25,newPt:4,plans:3}, suzuki:{patients:22,newPt:4,plans:3}, yamada:{patients:20,newPt:4,plans:3}, kimura:{patients:20,newPt:3,plans:3} },
-  '2026-04': { tanaka:{patients:28,newPt:5,plans:4}, sato:{patients:26,newPt:5,plans:4}, suzuki:{patients:24,newPt:4,plans:3}, yamada:{patients:22,newPt:4,plans:4}, kimura:{patients:20,newPt:4,plans:3} },
+  '2026-01': { tanaka:{patients:105,newPt:4,plans:3}, sato:{patients:85,newPt:3,plans:3}, suzuki:{patients:75,newPt:3,plans:2}, yamada:{patients:70,newPt:3,plans:2}, kimura:{patients:65,newPt:2,plans:2} },
+  '2026-02': { tanaka:{patients:110,newPt:5,plans:3}, sato:{patients:95,newPt:4,plans:3}, suzuki:{patients:82,newPt:3,plans:3}, yamada:{patients:78,newPt:3,plans:3}, kimura:{patients:75,newPt:3,plans:2} },
+  '2026-03': { tanaka:{patients:135,newPt:5,plans:4}, sato:{patients:115,newPt:4,plans:3}, suzuki:{patients:95,newPt:4,plans:3}, yamada:{patients:85,newPt:4,plans:3}, kimura:{patients:90,newPt:3,plans:3} },
+  '2026-04': { tanaka:{patients:120,newPt:5,plans:4}, sato:{patients:100,newPt:5,plans:4}, suzuki:{patients:88,newPt:4,plans:3}, yamada:{patients:72,newPt:4,plans:4}, kimura:{patients:80,newPt:4,plans:3} },
 };
 
 // ---- Generate daily data ----
@@ -1645,6 +1663,18 @@ function loadState() {
   }
 }
 
+// .form-group の中の label と入力欄を結び付ける。id があれば for、なければ aria-label に写す
+function linkFormLabels(root) {
+  (root || document).querySelectorAll('.form-group').forEach(g => {
+    const label = g.querySelector(':scope > label');
+    const ctrl = g.querySelector('input:not([type=radio]):not([type=checkbox]), select, textarea');
+    if (!label || !ctrl || label.htmlFor || ctrl.getAttribute('aria-label')) return;
+    const text = label.textContent.replace(/\s+/g, ' ').replace(/\*$/, '').trim();
+    if (!text) return;
+    if (ctrl.id) label.htmlFor = ctrl.id; else ctrl.setAttribute('aria-label', text);
+  });
+}
+
 function clearStorage() {
   try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
 }
@@ -1655,10 +1685,11 @@ function clearStorage() {
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-  const labels = { dashboard: 'ダッシュボード', 'pt-list': 'PT実績一覧', 'data-input': 'データ入力', briefing: '朝礼サマリー', targets: '目標設定', settings: '設定' };
+  // 今いる画面を目次で示す(文字の部分一致だと「設定」で「目標設定」も光るため、data-page で比べる)
   document.querySelectorAll('.nav-item').forEach(n => {
-    if (n.textContent.trim().includes(labels[page])) n.classList.add('active');
+    const on = n.dataset.page === page;
+    n.classList.toggle('active', on);
+    if (on) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
   });
   // Close sidebar on mobile
   if (window.innerWidth <= 768) { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); }
@@ -1778,6 +1809,8 @@ function colorForPct(p) {
   if (p >= 60) return 'var(--orange)';
   return 'var(--red)';
 }
+// 文字に使うときの色。萌黄は面と線の色なので、文字は濃い萌黄にする(ほかの色はそのまま)
+function inkOf(c) { return c === 'var(--green)' ? 'var(--moegi-deep)' : c; }
 
 function toast(msg) {
   const t = document.getElementById('toast');
@@ -1831,25 +1864,23 @@ function renderKPIs() {
   const mKey = cmKey();
   const t = deptTargets[mKey];
   const units = sumField(mKey, 'units');
-  const patients = new Set();
   const md = dailyData[mKey];
   let newPt = 0, plans = 0, cancelTotal = 0, totalSessions = 0;
   PTS.filter(p=>p.active).forEach(pt => {
     (md[pt.id]||[]).forEach(d => {
-      patients.add(pt.id + d.date); // rough unique
       newPt += d.newPatients;
       plans += d.plans;
       cancelTotal += d.cancel;
       totalSessions += d.patients;
     });
   });
-  const uniquePatients = totalSessions; // simplified
+  // 実施患者数は延べ人数(日ごとに入力した「患者数」の合計)。来院を患者ごとには記録しないため実人数は出せない(KPI 辞書 02 と同じ定義)
   const cancelRate = totalSessions > 0 ? (cancelTotal / (totalSessions + cancelTotal) * 100).toFixed(1) : '0.0';
   const cancelTarget = 5.0;
 
   const kpis = [
     { label: '総単位数', value: units.toLocaleString(), target: `目標: ${t.units.toLocaleString()}`, pct: pct(units, t.units) },
-    { label: '実施患者数', value: totalSessions.toLocaleString(), target: `目標: ${t.patients}`, pct: pct(totalSessions / getElapsedBizDays(mKey), t.patients / cm().bizDays) * (getElapsedBizDays(mKey) / cm().bizDays * 100 / (pct(totalSessions / getElapsedBizDays(mKey), t.patients / cm().bizDays) || 1)) || pct(totalSessions, t.patients) },
+    { label: '実施患者数(延べ)', value: totalSessions.toLocaleString(), target: `目標: ${t.patients}`, pct: pct(totalSessions / getElapsedBizDays(mKey), t.patients / cm().bizDays) * (getElapsedBizDays(mKey) / cm().bizDays * 100 / (pct(totalSessions / getElapsedBizDays(mKey), t.patients / cm().bizDays) || 1)) || pct(totalSessions, t.patients) },
     { label: '新規患者数', value: newPt, target: `目標: ${t.newPt}`, pct: pct(newPt, t.newPt) },
     { label: '計画書数', value: plans, target: `目標: ${t.plans}`, pct: pct(plans, t.plans) },
     { label: 'キャンセル率', value: cancelRate + '%', target: `目標: ${cancelTarget}%以下`, pct: Math.min(100, cancelRate <= cancelTarget ? 100 : Math.max(0, 100 - (cancelRate - cancelTarget) * 20)), isCancel: true },
@@ -1863,10 +1894,10 @@ function renderKPIs() {
     const c = k.isCancel ? (parseFloat(k.value) <= 5 ? 'var(--green)' : 'var(--orange)') : colorForPct(k.pct);
     return `<div class="kpi-card">
       <div class="kpi-label">${k.label}</div>
-      <div class="kpi-value" style="color:${c}">${k.value}</div>
+      <div class="kpi-value" style="color:${inkOf(c)}">${k.value}</div>
       <div class="kpi-target">${k.target}</div>
       <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${Math.min(100,k.pct)}%;background:${c}"></div></div>
-      <div class="kpi-pct" style="color:${c}">${k.pct}%</div>
+      <div class="kpi-pct" style="color:${inkOf(c)}">${k.pct}%</div>
     </div>`;
   }).join('');
 }
@@ -2037,7 +2068,7 @@ function renderPace() {
   detail.innerHTML = `
     <div>営業日消化率: <strong>${progressPct}%</strong> (${elapsed}/${m.bizDays}日)</div>
     <div>達成率: <strong>${achievePct}%</strong> (${units.toLocaleString()}/${target.toLocaleString()}単位)</div>
-    <div>ペース比: <strong style="color:${achievePct >= progressPct ? 'var(--green)' : 'var(--orange)'}">${ratio}</strong> ${achievePct >= progressPct ? '(目標ペース以上)' : '(目標ペース未満)'}</div>
+    <div>ペース比: <strong style="color:${achievePct >= progressPct ? 'var(--moegi-deep)' : 'var(--orange)'}">${ratio}</strong> ${achievePct >= progressPct ? '(目標ペース以上)' : '(目標ペース未満)'}</div>
   `;
 
   // Remaining
@@ -2052,7 +2083,7 @@ function renderPace() {
       <div style="border-left:1px solid #bfdbfe;padding-left:20px;">
         <div class="sub">現在の1日平均: <strong>${avgDaily}単位</strong></div>
         <div class="sub">残り必要単位: <strong>${remainingUnits.toLocaleString()}単位</strong></div>
-        <div class="sub" style="color:${dailyNeeded <= avgDaily ? 'var(--green)' : 'var(--orange)'}">
+        <div class="sub" style="color:${dailyNeeded <= avgDaily ? 'var(--moegi-deep)' : 'var(--orange)'}">
           ${dailyNeeded <= avgDaily ? '現ペースで達成可能' : `1日あたり${dailyNeeded - avgDaily}単位の上積みが必要`}
         </div>
       </div>
@@ -2083,7 +2114,7 @@ function renderYesterday() {
     else if (ratio < 0.7) flag = '<div class="flag flag-warn">▲ 要フォロー</div>';
     return `<div class="yesterday-pt">
       <div class="name">${pt.name}</div>
-      <div class="units" style="color:${ratio >= 1 ? 'var(--green)' : ratio >= 0.7 ? 'var(--text)' : 'var(--orange)'}">${entry.units}単位</div>
+      <div class="units" style="color:${ratio >= 1 ? 'var(--moegi-deep)' : ratio >= 0.7 ? 'var(--text)' : 'var(--orange)'}">${entry.units}単位</div>
       <div style="font-size:12px;color:var(--dim);">患者${entry.patients}名 / 目標${tgt}単位</div>
       ${flag}
     </div>`;
@@ -2131,12 +2162,14 @@ function renderPtList() {
     const dailyTgt = target > 0 ? Math.round(target / cm().bizDays) : 0;
     const trendHtml = last3.map(d => {
       const ratio = dailyTgt > 0 ? d.units / dailyTgt : 0;
-      const bg = ratio >= 1 ? 'var(--green)' : ratio >= 0.7 ? 'var(--orange)' : 'var(--red)';
+      // 白い数字を載せる面なので、萌黄は濃い萌黄にする(白との差 4.5:1 以上)
+      const bg = ratio >= 1 ? 'var(--moegi-deep)' : ratio >= 0.7 ? 'var(--orange)' : 'var(--red)';
       return `<div class="trend-dot" style="background:${bg}" title="${d.date}: ${d.units}単位">${d.units}</div>`;
     }).join('');
 
     const row = document.createElement('tr');
     row.className = 'expandable';
+    row.tabIndex = 0;
     row.onclick = () => {
       const next = row.nextElementSibling;
       if (next && next.classList.contains('expand-row')) next.classList.toggle('open');
@@ -2145,14 +2178,14 @@ function renderPtList() {
       <td><strong>${pt.name}</strong></td>
       <td>${units}</td>
       <td>${target}</td>
-      <td style="color:${colorForPct(aPct)};font-weight:600;">${aPct}%</td>
+      <td style="color:${inkOf(colorForPct(aPct))};font-weight:600;">${aPct}%</td>
       <td><div class="mini-bar"><div class="mini-bar-fill" style="width:${Math.min(100,aPct)}%;background:${colorForPct(aPct)}"></div></div></td>
       <td><div class="trend-dots">${trendHtml}</div></td>
       <td>${patients}</td>
       <td>${newPt}</td>
       <td>${plans}</td>
       <td>${cancel}</td>
-      <td style="color:${mom.startsWith('+') ? 'var(--green)' : mom.startsWith('-') ? 'var(--red)' : 'var(--dim)'}">${mom}</td>
+      <td style="color:${mom.startsWith('+') ? 'var(--moegi-deep)' : mom.startsWith('-') ? 'var(--red)' : 'var(--dim)'}">${mom}</td>
       <td>${statusBadgeForPace(aPct, progressPct)}</td>
     `;
     tbody.appendChild(row);
@@ -2165,7 +2198,7 @@ function renderPtList() {
         <span style="color:var(--dim)">${d.date.slice(5)}</span>
         <strong>${d.units}u</strong>
         <span>${d.patients}名</span>
-        ${d.newPatients ? '<span style="color:var(--green)">新規</span>' : ''}
+        ${d.newPatients ? '<span style="color:var(--moegi-deep)">新規</span>' : ''}
         ${d.plans ? '<span style="color:var(--primary)">計画</span>' : ''}
         ${d.cancel ? '<span style="color:var(--red)">C:' + d.cancel + '</span>' : ''}
         ${d.notes ? '<span style="color:var(--dim)">📝'+d.notes+'</span>' : ''}
@@ -2184,8 +2217,15 @@ function renderDataInput() {
   ptSel.innerHTML = PTS.filter(p=>p.active).map(p => `<option value="${p.id}">${p.name}</option>`).join('');
 
   const lastDate = getLastBusinessDate(cmKey());
+  const dateEl = document.getElementById('inputDate');
   if (lastDate) {
-    document.getElementById('inputDate').value = lastDate;
+    dateEl.value = lastDate;
+  }
+  // 入力できる日付は、選べる月の初日から最後の月の末日まで
+  if (MONTHS.length) {
+    const last = MONTHS[MONTHS.length - 1];
+    dateEl.min = MONTHS[0].key + '-01';
+    dateEl.max = last.key + '-' + String(new Date(last.year, last.month, 0).getDate()).padStart(2, '0');
   }
 
   updateMissingDates();
@@ -2211,7 +2251,7 @@ function updateMissingDates() {
   if (missing.length > 0) {
     indicator.innerHTML = `<div class="missing-indicator">⚠ 未入力: ${missing.length}日 (${missing.map(d=>d.slice(8)).join(', ')}日)</div>`;
   } else {
-    indicator.innerHTML = '<span style="color:var(--green);font-size:12px;">✓ 入力完了</span>';
+    indicator.innerHTML = '<span style="color:var(--moegi-deep);font-size:12px;">✓ 入力完了</span>';
   }
 }
 
@@ -2230,8 +2270,26 @@ function saveInput() {
     notes: document.getElementById('inputNotes').value || '',
   };
 
-  // Find which month
+  // どの月か。選べる月の外は保存しない(保存しても、どの画面にも出ないため)
   const mKey = date.slice(0, 7);
+  let monthIdx = MONTHS.findIndex(m => m.key === mKey);
+  if (monthIdx < 0 && IS_PRODUCT) {
+    // 開いたまま月をまたいだときは、今月までを足してから探す
+    ensureMonthsThroughToday();
+    initMonthSelectors();
+    monthIdx = MONTHS.findIndex(m => m.key === mKey);
+  }
+  if (monthIdx < 0) {
+    const first = MONTHS[0], last = MONTHS[MONTHS.length - 1];
+    const ym = `${Number(date.slice(0, 4))}年${Number(date.slice(5, 7))}月`;
+    let why;
+    if (IS_DEMO) why = `デモ版で入力できるのは${first.label}〜${last.label}です`;
+    else if (mKey > last.key) why = `${ym}は先の月のため、まだ入力できません(${last.label}まで)`;
+    else if (mKey < first.key) why = `${ym}は入力できません。記録は${first.label}からです`;
+    else why = `${ym}は入力できる月(${first.label}〜${last.label})の外です。日付を確かめてください`;
+    toast(why);
+    return;
+  }
   if (!dailyData[mKey]) dailyData[mKey] = {};
   if (!dailyData[mKey][ptId]) dailyData[mKey][ptId] = [];
 
@@ -2247,7 +2305,11 @@ function saveInput() {
   ['inputUnits','inputPatients','inputNew','inputPlans','inputCancel'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('inputNotes').value = '';
 
-  toast(IS_PRODUCT ? '保存しました' : 'デモ版: リロードで消えます');
+  // 表示中と違う月の日付なら、その月の表示に切り替える(入力履歴は表示中の月の分だけを出すため)
+  const switched = monthIdx !== currentMonthIdx;
+  if (switched) { currentMonthIdx = monthIdx; initMonthSelectors(); }
+  const note = switched ? `(${MONTHS[monthIdx].label}の表示に切り替えました)` : '';
+  toast((IS_PRODUCT ? '保存しました' : 'デモ版: リロードで消えます') + note);
   saveState();
   updateMissingDates();
   renderInputHistory();
@@ -2440,7 +2502,7 @@ function renderTargets() {
 
   document.getElementById('deptTargetGrid').innerHTML = [
     { label: '総単位数', key: 'units', val: t.units },
-    { label: '患者数', key: 'patients', val: t.patients },
+    { label: '患者数(延べ)', key: 'patients', val: t.patients },
     { label: '新規患者数', key: 'newPt', val: t.newPt },
     { label: '計画書数', key: 'plans', val: t.plans },
   ].map(f => `
@@ -2450,6 +2512,7 @@ function renderTargets() {
     </div>
   `).join('');
 
+  linkFormLabels(document.getElementById('deptTargetGrid'));
   const tbody = document.getElementById('ptTargetBody');
   tbody.innerHTML = '';
 
@@ -2466,10 +2529,10 @@ function renderTargets() {
     const row = document.createElement('tr');
     row.innerHTML = `
       <td><strong>${pt.name}</strong></td>
-      <td><input class="target-input" type="number" value="${ptTgt}" style="width:100px" data-pt-unit="${pt.id}"></td>
-      <td><input class="target-input" type="number" value="${dtgt.patients}" style="width:80px" data-pt-pat="${pt.id}"></td>
-      <td><input class="target-input" type="number" value="${dtgt.newPt}" style="width:80px" data-pt-new="${pt.id}"></td>
-      <td><input class="target-input" type="number" value="${dtgt.plans}" style="width:80px" data-pt-plan="${pt.id}"></td>
+      <td><input class="target-input" type="number" value="${ptTgt}" style="width:100px" data-pt-unit="${pt.id}" aria-label="${escapeAttr(pt.name)} 単位数の目標"></td>
+      <td><input class="target-input" type="number" value="${dtgt.patients}" style="width:80px" data-pt-pat="${pt.id}" aria-label="${escapeAttr(pt.name)} 患者数(延べ)の目標"></td>
+      <td><input class="target-input" type="number" value="${dtgt.newPt}" style="width:80px" data-pt-new="${pt.id}" aria-label="${escapeAttr(pt.name)} 新規患者数の目標"></td>
+      <td><input class="target-input" type="number" value="${dtgt.plans}" style="width:80px" data-pt-plan="${pt.id}" aria-label="${escapeAttr(pt.name)} 計画書数の目標"></td>
     `;
     tbody.appendChild(row);
   });
@@ -2484,10 +2547,10 @@ function renderTargets() {
   const diffRow = document.createElement('tr');
   diffRow.className = 'diff-row';
   diffRow.innerHTML = `<td>部門目標との差</td>
-    <td style="color:${sumUnits >= t.units ? 'var(--green)':'var(--red)'}">${sumUnits - t.units >= 0 ? '+' : ''}${sumUnits - t.units}</td>
-    <td style="color:${sumPat >= t.patients ? 'var(--green)':'var(--red)'}">${sumPat - t.patients >= 0 ? '+' : ''}${sumPat - t.patients}</td>
-    <td style="color:${sumNew >= t.newPt ? 'var(--green)':'var(--red)'}">${sumNew - t.newPt >= 0 ? '+' : ''}${sumNew - t.newPt}</td>
-    <td style="color:${sumPlans >= t.plans ? 'var(--green)':'var(--red)'}">${sumPlans - t.plans >= 0 ? '+' : ''}${sumPlans - t.plans}</td>`;
+    <td style="color:${sumUnits >= t.units ? 'var(--moegi-deep)':'var(--red)'}">${sumUnits - t.units >= 0 ? '+' : ''}${sumUnits - t.units}</td>
+    <td style="color:${sumPat >= t.patients ? 'var(--moegi-deep)':'var(--red)'}">${sumPat - t.patients >= 0 ? '+' : ''}${sumPat - t.patients}</td>
+    <td style="color:${sumNew >= t.newPt ? 'var(--moegi-deep)':'var(--red)'}">${sumNew - t.newPt >= 0 ? '+' : ''}${sumNew - t.newPt}</td>
+    <td style="color:${sumPlans >= t.plans ? 'var(--moegi-deep)':'var(--red)'}">${sumPlans - t.plans >= 0 ? '+' : ''}${sumPlans - t.plans}</td>`;
   tbody.appendChild(diffRow);
 }
 
@@ -2660,7 +2723,7 @@ function escapeAttr(s) {
 function renderHandoverItem(label, value) {
   if (!value) return '';
   return `<div style="padding:6px 0;border-bottom:1px dashed var(--border);">
-    <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:var(--shu);text-transform:uppercase;margin-bottom:3px;">${escapeAttr(label)}</div>
+    <div style="font-size:10px;font-weight:700;letter-spacing:0.06em;color:var(--shu-deep);text-transform:uppercase;margin-bottom:3px;">${escapeAttr(label)}</div>
     <div style="font-size:12.5px;line-height:1.65;">${escapeAttr(value).replace(/\n/g, '<br>')}</div>
   </div>`;
 }
@@ -2708,9 +2771,9 @@ function renderPatients() {
     const within30 = list.filter(p => p.status === '通院中').filter(p => { const d = getDaysLeft(p); return d !== null && d <= ALERT_DAYS; }).length;
     const safeId = ptId.replace(/[^a-zA-Z0-9_]/g, '_');
 
-    html.push(`<tr class="therapist-group-header" onclick="toggleTherapistGroup('${safeId}')">
+    html.push(`<tr class="therapist-group-header" tabindex="0" onclick="toggleTherapistGroup('${safeId}')">
       <td colspan="13" style="background:var(--paper-2,#F4F1E8);padding:14px 16px;cursor:pointer;letter-spacing:0.04em;border-top:1px solid var(--border);">
-        <span id="grp-arrow-${safeId}" style="display:inline-block;width:14px;margin-right:10px;color:var(--shu);font-weight:700;">▼</span>
+        <span id="grp-arrow-${safeId}" style="display:inline-block;width:14px;margin-right:10px;color:var(--shu-deep);font-weight:700;">▼</span>
         <strong style="font-size:14px;">${escapeAttr(ptName)}</strong>
         <span style="color:var(--dim);font-weight:400;font-size:11.5px;margin-left:14px;">担当 ${list.length}名 / 通院中 ${tsubuCount}名${within30 > 0 ? ` / <span style="color:var(--red);font-weight:600">残30日以下 ${within30}名</span>` : ''}</span>
       </td>
@@ -2721,9 +2784,9 @@ function renderPatients() {
       let daysHtml = '<span style="color:var(--dim)">-</span>';
       let rowBg = '';
       if (daysLeft !== null) {
-        if (daysLeft <= 0) { daysHtml = `<span style="color:var(--red);font-weight:700">期限切れ</span>`; rowBg = 'background:#FBE5DD;'; }
-        else if (daysLeft <= 7) { daysHtml = `<span style="color:var(--red);font-weight:700">${daysLeft}日</span>`; rowBg = 'background:#FBEFEA;'; }
-        else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span style="color:#B26B40;font-weight:600">${daysLeft}日</span>`; }
+        if (daysLeft <= 0) { daysHtml = `<span class="days-left lv-red">期限切れ</span>`; rowBg = 'background:#FBE5DD;'; }
+        else if (daysLeft <= 7) { daysHtml = `<span class="days-left lv-orange">${daysLeft}日</span>`; rowBg = 'background:#FAEFD8;'; }
+        else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span class="days-left lv-yellow">${daysLeft}日</span>`; }
         else { daysHtml = `${daysLeft}日`; }
       }
       const statusClass = p.status === '通院中' ? 'tsuchu' :
@@ -2732,7 +2795,7 @@ function renderPatients() {
       const main = (p.handover && p.handover.main) || p.note || '';
       const safePid = p.id.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-      html.push(`<tr class="therapist-row therapist-group-${safeId}" data-pid="${escapeAttr(p.id)}" style="${rowBg}cursor:pointer;" onclick="toggleHandover('${safePid}', event)">
+      html.push(`<tr class="therapist-row therapist-group-${safeId}" data-pid="${escapeAttr(p.id)}" tabindex="0" style="${rowBg}cursor:pointer;" onclick="toggleHandover('${safePid}', event)">
         <td><strong>${escapeAttr(p.id)}</strong> <span style="font-size:9px;color:var(--dim);margin-left:4px;">▼</span></td>
         <td>${escapeAttr(p.sex || '-')}</td>
         <td>${escapeAttr(p.ageGroup || '-')}</td>
@@ -2774,7 +2837,7 @@ function renderPatients() {
 
       html.push(`<tr class="therapist-group-${safeId} handover-detail" id="handover-${safePid}" style="display:none;">
         <td colspan="13" style="padding:16px 26px;background:#FAFAF7;border-top:1px solid var(--border);border-bottom:2px solid var(--border);">
-          <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--shu);text-transform:uppercase;margin-bottom:12px;">申し送り — ${escapeAttr(p.id)}</div>
+          <div style="font-size:10px;font-weight:700;letter-spacing:0.14em;color:var(--shu-deep);text-transform:uppercase;margin-bottom:12px;">申し送り — ${escapeAttr(p.id)}</div>
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0 32px;">${hvHtml}</div>
         </td>
       </tr>`);
@@ -3030,13 +3093,13 @@ function renderReviewMetrics() {
     if (typeof prevV !== 'number' || typeof curV !== 'number') return '-';
     const d = curV - prevV;
     if (d === 0) return '±0';
-    const color = d > 0 ? 'var(--green)' : 'var(--red)';
+    const color = d > 0 ? 'var(--moegi-deep)' : 'var(--red)';
     return `<span style="color:${color}">${d > 0 ? '+' : ''}${d}</span>`;
   };
 
   const rows = [
     { label: '月総単位数', val: cur.units, prev: prev.units, target: targetUnits, delta: fmtDelta(cur.units, prev.units) },
-    { label: '実施患者数', val: cur.patients, prev: prev.patients, target: t.patients || '-', delta: fmtDelta(cur.patients, prev.patients) },
+    { label: '実施患者数(延べ)', val: cur.patients, prev: prev.patients, target: t.patients || '-', delta: fmtDelta(cur.patients, prev.patients) },
     { label: '新規患者数', val: cur.newPt, prev: prev.newPt, target: t.newPt || '-', delta: fmtDelta(cur.newPt, prev.newPt) },
     { label: 'キャンセル', val: cur.cancel, prev: prev.cancel, target: '-', delta: fmtDelta(cur.cancel, prev.cancel) },
     { label: '計画書件数', val: cur.plans, prev: prev.plans, target: t.plans || '-', delta: fmtDelta(cur.plans, prev.plans) },
@@ -3123,29 +3186,30 @@ function generateDirectorReport() {
   const escapeHtml = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const nl2br = (s) => escapeHtml(s).replace(/\n/g, '<br>');
 
+  // この HTML は保存され(reviews[].directorReport)、印刷用の別窓にも写すため、色はトークンでなく値で書く(濃い朱 #A0402C = --shu-deep、朱 #C8553D = --shu)
   const html = `
     <div class="director-report" style="padding:8px 4px;font-family:'Noto Serif JP',serif;color:#0A0A0F;">
       <h3 style="font-weight:900;font-size:18px;margin:0 0 6px 0;letter-spacing:-0.01em;">リハビリ部門 月次報告</h3>
       <div style="font-size:12px;color:#6E6E78;margin-bottom:24px;">${escapeHtml(m ? m.label : mKey)} / ${escapeHtml(facility)}</div>
 
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">先月の数字(確定値)</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">先月の数字(確定値)</div>
         <div style="font-size:12px;line-height:1.85;">
           実施単位数: <strong>${cur.units} 単位</strong> / 目標 ${targetUnits} 単位 (達成率 ${achievement}%)<br>
-          実施患者数: ${cur.patients} 人 / 新規 ${cur.newPt} 人<br>
+          実施患者数(延べ): ${cur.patients} 人 / 新規 ${cur.newPt} 人<br>
           キャンセル: ${cur.cancel} 件 / 計画書: ${cur.plans} 件
         </div>
       </div>
 
       ${r.good ? `
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">良かった点</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">良かった点</div>
         <div style="font-size:12px;line-height:1.85;">${nl2br(r.good)}</div>
       </div>` : ''}
 
       ${blocks.length > 0 ? `
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">詰まりポイント</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">詰まりポイント</div>
         <div style="font-size:12px;line-height:1.85;">
           ${blocks.map(b => `・${escapeHtml(b.name)}${b.num ? ` (${escapeHtml(b.num)})` : ''}${b.reason ? ` — ${escapeHtml(b.reason)}` : ''}`).join('<br>')}
         </div>
@@ -3153,7 +3217,7 @@ function generateDirectorReport() {
 
       ${action.content ? `
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">来月の運用変更</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">来月の運用変更</div>
         <div style="font-size:12px;line-height:1.85;">
           ${escapeHtml(action.content)}
           ${action.owner || action.metric || action.due ? `<br><span style="color:#6E6E78;font-size:11px;">
@@ -3163,7 +3227,7 @@ function generateDirectorReport() {
       </div>` : ''}
 
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#C8553D;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">院長への相談事項</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">院長への相談事項</div>
         <div style="font-size:12px;line-height:1.85;color:#6E6E78;">該当があれば追記してください</div>
       </div>
     </div>
@@ -3238,6 +3302,7 @@ function showWizard() {
         <input type="text" data-wiz-pt="${i}" value="${pt.name}" placeholder="名前">
       </div>
     `).join('');
+    linkFormLabels(ptListEl);
   }
   // 既存値があれば反映
   const facEl = document.getElementById('facilityName');
@@ -3296,21 +3361,21 @@ function wizardSkip() {
 // ===================================================================
 const KPI_DEFINITIONS = [
   { num: '01', name: '月間総単位数', desc: '当月にリハ部門で実施した、すべての単位数の合計', good: '部門目標との比較で「今月のペース」を共有', bad: 'PT別単位数を割って少ないPTを名指しで指摘' },
-  { num: '02', name: '月間実施患者数', desc: '当月にリハを1回以上実施したユニーク患者数', good: '単位数とセットで「広く浅く / 狭く深く」のバランスを見る', bad: '患者数だけで部門の働きを評価する' },
+  { num: '02', name: '月間実施患者数', desc: '当月にリハを実施した患者の延べ人数(データ入力の「患者数」の月合計)。同じ患者が月に3回来れば3人と数える。日々の実績を人数で入力し、来院を患者ごとには記録しないため、実人数(同じ患者を1人と数える)は RehaBoard では出せない', good: '単位数と並べて、1回あたりの単位数(16)の動きを見る', bad: '患者数だけで部門の働きを評価する' },
   { num: '03', name: '新規リハ患者数', desc: '当月に「初めて」リハを開始した患者数', good: '3〜6ヶ月の移動平均でトレンドを見る', bad: '単月の上下だけで広報の効果を判断' },
   { num: '04', name: '初回リハ患者数', desc: '当月に「初回リハ」を実施した患者数', good: '処方→初回のリードタイム把握', bad: '数だけ見て初回到達率の文脈を切る' },
   { num: '05', name: '2回目移行数', desc: '初回後 30日以内に2回目を実施した患者数', good: '初回後フォロー運用の効果測定', bad: 'PT別に出して初回担当のPTを評価' },
   { num: '06', name: '2回目移行率', desc: '2回目移行数 / 初回リハ患者数(%)', good: 'ベースラインからの変化を会話のきっかけに', bad: '他院との単純比較' },
-  { num: '07', name: '30日以内再来数', desc: '前回実施から30日以内に再来した実績のあるユニーク患者数', good: '中長期で見る(3ヶ月移動平均)', bad: '医療的根拠の薄い目標に使う' },
-  { num: '08', name: '30日以内再来率', desc: '30日以内再来数 / 月間実施患者数(%)', good: '通院サイクル設計の議論のきっかけ', bad: '「定着率」と言い換えて PT個別評価に転用' },
+  { num: '07', name: '30日以内再来数', desc: '前回実施から30日以内に再来した実績のある患者の実人数', good: '中長期で見る(3ヶ月移動平均)', bad: '医療的根拠の薄い目標に使う' },
+  { num: '08', name: '30日以内再来率', desc: '30日以内再来数 / 当月に実施した患者の実人数(%)。分母は実人数で、02 の延べ人数とは別。07 とともに、患者ごとの来院の記録(カルテ・予約台帳など)から数える', good: '通院サイクル設計の議論のきっかけ', bad: '「定着率」と言い換えて PT個別評価に転用' },
   { num: '09', name: '継続患者数', desc: '過去3ヶ月で2回以上の実施があり、当月も実施した患者数', good: '新患増減との対比で見る', bad: '「継続を増やせ」と直接指示する' },
   { num: '10', name: '離脱患者数', desc: '直近30日来院なし、それ以前60日以内に実績があった患者数', good: '離脱フェーズ別に要因を分解する', bad: '離脱を全部「失敗」と捉える' },
   { num: '11', name: '離脱率', desc: '離脱 / (継続 + 離脱)(%)', good: '過去の自分との比較で動かす', bad: '他施設との比較で「うちは悪い」と判断' },
   { num: '12', name: 'キャンセル数', desc: '当月のキャンセル件数', good: 'リマインド・予約方法変更の効果測定', bad: '「キャンセルする患者」をリスト化して扱う' },
   { num: '13', name: 'キャンセル率', desc: 'キャンセル / (実施 + キャンセル)(%)', good: '予約運用の改善議論のきっかけ', bad: 'PT別に割って評価' },
   { num: '14', name: 'PT別 実施単位数', desc: 'PTごとの当月実施単位数合計', good: '枠の埋まり方の偏りを部門で見る', bad: '名指しで指摘・ランキング表示・評価面談' },
-  { num: '15', name: 'PT別 実施患者数', desc: 'PTごとに対応した当月のユニーク患者数', good: '担当者交代の引き継ぎ計画に使う', bad: '「もっと患者を見ろ / 絞れ」と短期指示' },
-  { num: '16', name: 'PT別 平均単位数', desc: 'PT別実施単位数 / PT別実施患者数', good: '介入濃度の文脈を理解する', bad: '効率の良し悪しで評価' },
+  { num: '15', name: 'PT別 実施患者数', desc: 'PTごとの当月の延べ患者数(そのPTの「患者数」の月合計。同じ患者も来た回数だけ数える)', good: '担当者交代の引き継ぎ計画に使う(引き継ぐ人数は「担当患者」の担当患者数で見る)', bad: '「もっと患者を見ろ / 絞れ」と短期指示' },
+  { num: '16', name: 'PT別 平均単位数', desc: 'PT別実施単位数 / PT別実施患者数(延べ)。1回の実施あたりの平均単位数(患者1人あたりの月の単位数とは別の値)', good: '介入濃度の文脈を理解する', bad: '効率の良し悪しで評価' },
   { num: '17', name: '計画書件数', desc: '当月発行した計画書の件数', good: '月次会議で「今月分は出揃ったか」を確認', bad: '算定可否の判定根拠にする' },
   { num: '18', name: '月次目標単位数', desc: '当月の部門目標(設定値)', good: '会話のための共通点として使う', bad: '達成しないと評価が下がる運用' },
   { num: '19', name: '目標達成率', desc: '月総単位数 / 月次目標単位数(%)', good: '次月の目標と運用の調整議論', bad: 'PT を評価する指標として使う' },
@@ -3319,7 +3384,9 @@ const KPI_DEFINITIONS = [
 function openKpiHelp() {
   const body = document.getElementById('kpiHelpBody');
   if (!body) return;
-  body.innerHTML = KPI_DEFINITIONS.map(k => `
+  // 2026年12月の定義の訂正の告知(購入者が前の定義で読んでいたため。数か月置いてから外してよい)
+  const note = `<div class="kpi-help-note"><strong>2026年12月の訂正</strong>02・15・16 の定義を、画面の計算に合わせて直しました。画面の実施患者数は、初版から日ごとに入力した「患者数」の合計(延べ人数)です。それまでの辞書は「同じ患者を1人と数える」と書いており、画面と食い違っていました。数字の出し方は変わっていません。患者数の目標を実人数で入れていた場合は、「目標設定」で延べ人数に直してください。</div>`;
+  body.innerHTML = note + KPI_DEFINITIONS.map(k => `
     <div class="kpi-def-item">
       <div class="kpi-def-num">${k.num}</div>
       <div class="kpi-def-content">
@@ -3499,12 +3566,34 @@ function init() {
 
   // モード表示用クラス(後の Phase でデモバナー等に使う)
   document.body.classList.add(IS_PRODUCT ? 'mode-product' : 'mode-demo');
+  if (!IS_PRODUCT) {
+    const band = document.querySelector('.demo-banner');
+    const syncBand = () => document.body.style.setProperty('--demo-band-h', band.offsetHeight + 'px');
+    syncBand();
+    window.addEventListener('resize', syncBand);
+  }
 
   initMonthSelectors();
   renderDashboard();
 
   // Listen for PT change in data input
   document.getElementById('inputPt').addEventListener('change', updateMissingDates);
+
+  // 画面に最初からある入力欄のラベルを結び付ける
+  linkFormLabels();
+
+  // キーボード: 目次(role="button")と開閉できる行を Enter / Space で押せるように。Esc で辞書・患者登録を閉じる
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (document.querySelector('#kpiHelpOverlay.show')) closeKpiHelp();
+      if (document.querySelector('#patientModalOverlay.show')) closePatientModal();
+      return;
+    }
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target;
+    if (!el || !el.matches || el.matches('button, a, input, select, textarea')) return;
+    if (el.getAttribute('role') === 'button' || (el.tagName === 'TR' && el.tabIndex >= 0)) { e.preventDefault(); el.click(); }
+  });
 
   // 商品版の初回起動時にウィザード表示
   setTimeout(() => maybeShowWizard(), 250);
