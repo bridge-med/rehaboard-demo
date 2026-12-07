@@ -1277,8 +1277,9 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
     <div class="card-title">ライセンス情報</div>
     <p style="font-size:12px;color:var(--ink-2);margin:0;">
       フル機能版で使っています。データは、このブラウザの中(LocalStorage)にだけ保存されています。<br>
-      別のブラウザや端末へ移すときは、ここで「JSON エクスポート」をしてから、移った先で note の記事にある専用リンクを開き、「JSON インポート」で読み込んでください。専用リンクから開かない画面(デモ版)では読み込めません。<br>
-      ブラウザの履歴やサイトのデータを消すと、入力とフル機能版の記憶も消えます。そのときも、専用リンクから開き直して、書き出したファイルを読み込みます。
+      別のブラウザや端末へ移すときは、まずここで「JSON エクスポート」をします。移った先では、note の記事の専用リンクから開いて、「JSON インポート」で読み込みます。専用リンクから開かないとデモ版になり、読み込めません。<br>
+      履歴の消去などで、このサイトのデータが消えると、入力したデータも消えてデモ版に戻ります。そのときも専用リンクから開き直し、書き出したファイルを読み込みます。書き出していない分は戻せません。<br>
+      書き出したファイルには、患者の情報も入ります。置き場所は施設の規程に従ってください。
     </p>
   </div>
 </div>
@@ -1408,13 +1409,13 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 
       <div class="wizard-step-panel" id="wizard-step-2" style="display:none;">
         <h3>2. PT 名簿</h3>
-        <p>担当者の呼び方を入れてください。入っている名前は見本です。実名を使うかは、施設の個人情報保護の規程に従って決めてください。人数の増減は「設定」の名簿でできます。</p>
+        <p>担当者の名前か略称を入れてください。入っている名前は見本です。担当者名や患者 ID に実名を使うかは、施設の個人情報保護の規程に従って決めてください。人数の増減は「設定」の名簿でできます。</p>
         <div id="wizPtList"></div>
       </div>
 
       <div class="wizard-step-panel" id="wizard-step-3" style="display:none;">
         <h3>3. 当月の目標</h3>
-        <p>今月の部門の目標です。入っている数は見本なので、部門の目標に書き換えてください。月の途中でも「目標設定」で変えられます。</p>
+        <p>今月の部門の目標です。入っている数は見本なので、書き換えてください。月の途中でも「目標設定」で変えられます。</p>
         <div class="form-grid">
           <div class="form-group"><label>総単位数</label><input type="number" id="wizTargetUnits" placeholder="1500"></div>
           <div class="form-group"><label>患者数(延べ)</label><input type="number" id="wizTargetPatients" placeholder="450"></div>
@@ -1428,9 +1429,9 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
         <p>実際の数字を入れるなら、空の状態から始めてください。</p>
         <div class="wizard-choice">
           <label><input type="radio" name="wizSample" value="clear" checked> 空の状態から始める</label>
-          <label><input type="radio" name="wizSample" value="keep"> サンプルを残して試す<span class="wizard-choice-sub">2026年1〜4月の数字と、担当患者30名です。実際の入力と混ざるため、試し終えたら「設定」の「全データリセット」で初期設定からやり直せます。</span></label>
+          <label><input type="radio" name="wizSample" value="keep"> サンプルを残して試す<span class="wizard-choice-sub">2026年1〜4月の数字と、見本の担当患者30名です。実際の入力と混ざるので、実際の数字を入れる前に「設定」の「全データリセット」で消し、初期設定からやり直してください。</span></label>
         </div>
-        <p class="wizard-note">データは、このブラウザの中にだけ保存されます。入力したデータを外へ送る処理はありません。次からは、このブラウザで同じアドレスを開けば、続きから使えます。</p>
+        <p class="wizard-note">データは、このブラウザの中にだけ保存され、外へ送る処理はありません。パスワードはないので、同じ端末の同じブラウザを使う人は、誰でも中を見られます。次からは、このブラウザで同じアドレスを開けば続きから使えます。</p>
       </div>
     </div>
     <div class="wizard-footer">
@@ -3411,11 +3412,11 @@ function renderFirstSteps() {
         <button type="button" class="btn btn-secondary" onclick="navigate('monthly-review')">月次レビューを開く</button>
       </li>
       <li>
-        <div class="fs-body"><strong>月に一度、書き出す</strong>データは、このブラウザの中にだけ保存されます。「設定」の「JSON エクスポート」でファイルに書き出しておくと、ブラウザのデータを消したときや端末を移すときに戻せます。</div>
+        <div class="fs-body"><strong>月に一度、書き出す</strong>データは、このブラウザの中にだけあります。「設定」の「JSON エクスポート」で書き出したファイルがあれば、ブラウザのデータが消えたときや端末を移すときに戻せます。ファイルには患者の情報も入るので、置き場所は施設の規程に従ってください。</div>
         <button type="button" class="btn btn-secondary" onclick="navigate('settings')">設定を開く</button>
       </li>
     </ol>
-    <p class="fs-note">次からは、このブラウザで同じアドレスを開けば、続きから使えます。別のブラウザや端末では、note の記事にある専用リンクから開いてください。${hasSample ? '<br>残したサンプルの数字は、2026年1〜4月に入っています。' : ''}</p>
+    <p class="fs-note">この画面をブックマークしておくと、次からはこのブラウザで続きから開けます。別のブラウザや端末では、note の記事の専用リンクから開いてください。${hasSample ? '<br>残したサンプルの数字は、2026年1〜4月に入っています。' : ''}</p>
     <div class="fs-actions">
       ${hasSample ? '<button type="button" class="btn btn-secondary" onclick="setMonth(' + sampleMonth + ')">サンプルの月(2026年4月)を開く</button>' : ''}
       <button type="button" class="btn btn-secondary" onclick="closeFirstSteps()">この案内を閉じる</button>
