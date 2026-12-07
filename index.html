@@ -416,6 +416,7 @@ a { color: var(--shu); text-decoration: none; }
 .btn-secondary { background: transparent; color: var(--sumi); }
 .btn-secondary:hover { background: var(--sumi); color: var(--kami); }
 .btn-sm { padding: 6px 12px; font-size: 11px; border-width: 1px; }
+.btn:focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; } /* 墨の枠に重ならないよう離す。目次の行と同じ朱 */
 
 /* Briefing */
 .briefing-text {
@@ -779,7 +780,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
   justify-content: space-between;
 }
 .wizard-header h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; }
-.wizard-step { font-size: 11px; opacity: 0.7; letter-spacing: 0.12em; }
+.wizard-step { font-size: 11px; opacity: 0.7; letter-spacing: 0.12em; white-space: nowrap; }
 .wizard-body { padding: 28px 26px; flex: 1; overflow-y: auto; }
 .wizard-step-panel h3 { margin: 0 0 10px 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .wizard-step-panel p { margin: 0 0 24px 0; color: var(--dim, #6E6E78); font-size: 13px; line-height: 1.7; }
@@ -801,18 +802,20 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 }
 .wizard-choice label:hover { border-color: var(--ink, #0A0A0F); }
 .wizard-choice input[type="radio"] { margin-right: 10px; }
+.wizard-choice label:has(input:checked) { border-color: var(--sumi); box-shadow: 0 0 0 1px var(--sumi); background: var(--white); } /* 選んだ方を入力欄のフォーカスと同じ墨の枠で示す */
+.wizard-choice label:has(input:focus-visible) { outline: 2px solid var(--shu); outline-offset: 2px; }
 .wizard-choice-sub { display: block; margin: 6px 0 0 24px; font-size: 12px; line-height: 1.6; color: var(--sumi-3); }
 .wizard-step-panel p.wizard-note { margin: 16px 0 0 0; padding: 12px 14px; background: var(--kami-2); color: var(--sumi-2); font-size: 12px; }
 
 /* はじめの3つ(商品版の初回。閉じるまで出す) */
 .first-steps { border-left: 3px solid var(--sumi); }
-.first-steps ol { margin: 0; padding: 0; list-style: none; counter-reset: fs; display: grid; gap: 16px; }
-.first-steps li { counter-increment: fs; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; row-gap: 8px; align-items: start; }
+.first-steps ol { margin: 0; padding: 0; list-style: none; counter-reset: fs; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px 24px; }
+.first-steps li { counter-increment: fs; display: grid; grid-template-columns: 28px 1fr; grid-template-rows: 1fr auto; column-gap: 12px; row-gap: 8px; align-items: start; }
 .first-steps li::before { content: counter(fs); font: 700 13px/28px var(--mono); text-align: center; width: 28px; height: 28px; border: 1.5px solid var(--sumi); border-radius: 50%; }
 .first-steps li.done::before { content: '✓'; background: var(--sumi); color: var(--kami); }
 .first-steps .fs-body { font-size: 13px; line-height: 1.7; color: var(--sumi-2); max-width: 40em; }
 .first-steps .fs-body strong { display: block; color: var(--sumi); font-size: 14px; }
-.first-steps li .btn { grid-column: 2; justify-self: start; min-height: 44px; }
+.first-steps li .btn { grid-column: 2; justify-self: start; align-self: end; min-height: 44px; }
 .first-steps .fs-note { margin: 18px 0 0 0; font-size: 12px; line-height: 1.7; color: var(--sumi-2); max-width: 46em; }
 .first-steps .fs-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .first-steps .fs-actions .btn { min-height: 44px; }
@@ -915,9 +918,9 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
     </div>
   </div>
 
-  <section class="card first-steps" id="firstSteps" aria-labelledby="firstStepsTitle" hidden></section>
-
   <div class="kpi-grid" id="kpiGrid"></div>
+
+  <section class="card first-steps" id="firstSteps" aria-labelledby="firstStepsTitle" hidden></section>
 
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
