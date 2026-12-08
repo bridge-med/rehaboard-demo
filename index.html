@@ -2460,7 +2460,7 @@ function generateBriefing() {
     (md[pt.id]||[]).forEach(e => { totalCancel += e.cancel; totalSessions += e.patients; });
   });
   const cancelRate = cancelRateOf(totalCancel, totalSessions);
-  const fmtCancelRate = (r) => r === null ? '—(記録なし)' : r + '%';
+  const fmtCancelRate = (r) => r === null ? '記録なし' : r + '%';
 
   // Previous month cancel rate
   let prevCancelRate = null;
@@ -2511,8 +2511,8 @@ ${yesterdayLines.join('\n')}
   今月: ${totalNew}名 / 目標${newTarget}名 (${pct(totalNew, newTarget)}%)
 
 【キャンセル率】
-  今月: ${fmtCancelRate(cancelRate)} ${mIdx > 0 ? `(前月: ${fmtCancelRate(prevCancelRate)})` : ''}
-  ${cancelRate === null ? '' : parseFloat(cancelRate) <= 5.0 ? '→ 目標範囲内' : '→ 目標(5.0%)を超過中'}
+  今月: ${fmtCancelRate(cancelRate)} ${mIdx > 0 ? `(前月: ${fmtCancelRate(prevCancelRate)})` : ''}${cancelRate === null ? '' : `
+  ${parseFloat(cancelRate) <= 5.0 ? '→ 目標範囲内' : '→ 目標(5.0%)を超過中'}`}
 
 【PTトピック】
 ${stars.length > 0 ? '好調:\n' + stars.join('\n') : ''}
@@ -3237,7 +3237,7 @@ function generateDirectorReport() {
 
   // この HTML は保存され(reviews[].directorReport)、印刷用の別窓にも写すため、色はトークンでなく値で書く(濃い朱 #A0402C = --shu-deep、朱 #C8553D = --shu)
   const monthLabel = m ? m.label : mKey;
-  const figuresHeading = `${monthLabel}の数字(${isMonthClosed(mKey) ? '確定値' : '月の途中の値'})`;
+  const figuresHeading = `${monthLabel}の数字(${isMonthClosed(mKey) ? '月末までの記録' : '月の途中の記録'})`;
   const html = `
     <div class="director-report" style="padding:8px 4px;font-family:'Noto Serif JP',serif;color:#0A0A0F;">
       <h3 style="font-weight:900;font-size:18px;margin:0 0 6px 0;letter-spacing:-0.01em;">リハビリ部門 月次報告</h3>
