@@ -1814,6 +1814,13 @@ function changeMonth(delta) {
 function cm() { return MONTHS[currentMonthIdx]; }
 function cmKey() { return cm().key; }
 
+// その月が終わっているか。商品版は端末の日付の月と比べる。デモ版は最後の月(4月)を「今月」として扱う(入力も 10 営業日分だけ)
+function isMonthClosed(mKey) {
+  if (IS_DEMO) return MONTHS.findIndex(x => x.key === mKey) < MONTHS.length - 1;
+  const now = new Date();
+  return mKey < monthKeyOf(now.getFullYear(), now.getMonth() + 1);
+}
+
 // ===================================================================
 // HELPERS
 // ===================================================================
@@ -1829,6 +1836,12 @@ function sumField(mKey, field, ptId) {
 }
 
 function pct(val, target) { return target > 0 ? Math.round(val / target * 100) : 0; }
+
+// キャンセル率(%)。分母(実施+キャンセル)が 0 の月は記録がないので null を返す(0% にすると目標の達成に見えるため)
+function cancelRateOf(cancel, sessions) {
+  const denom = sessions + cancel;
+  return denom > 0 ? (cancel / denom * 100).toFixed(1) : null;
+}
 
 function colorForPct(p) {
   if (p >= 100) return 'var(--green)';
@@ -1903,7 +1916,7 @@ function renderKPIs() {
     });
   });
   // 実施患者数は延べ人数(日ごとに入力した「患者数」の合計)。来院を患者ごとには記録しないため実人数は出せない(KPI 辞書 02 と同じ定義)
-  const cancelRate = totalSessions > 0 ? (cancelTotal / (totalSessions + cancelTotal) * 100).toFixed(1) : '0.0';
+  const cancelRate = cancelRateOf(cancelTotal, totalSessions);
   const cancelTarget = 5.0;
 
   const kpis = [
@@ -1911,7 +1924,9 @@ function renderKPIs() {
     { label: '実施患者数(延べ)', value: totalSessions.toLocaleString(), target: `目標: ${t.patients}`, pct: pct(totalSessions / getElapsedBizDays(mKey), t.patients / cm().bizDays) * (getElapsedBizDays(mKey) / cm().bizDays * 100 / (pct(totalSessions / getElapsedBizDays(mKey), t.patients / cm().bizDays) || 1)) || pct(totalSessions, t.patients) },
     { label: '新規患者数', value: newPt, target: `目標: ${t.newPt}`, pct: pct(newPt, t.newPt) },
     { label: '計画書数', value: plans, target: `目標: ${t.plans}`, pct: pct(plans, t.plans) },
-    { label: 'キャンセル率', value: cancelRate + '%', target: `目標: ${cancelTarget}%以下`, pct: Math.min(100, cancelRate <= cancelTarget ? 100 : Math.max(0, 100 - (cancelRate - cancelTarget) * 20)), isCancel: true },
+    cancelRate === null
+      ? { label: 'キャンセル率', value: '—', target: `目標: ${cancelTarget}%以下`, pct: 0, isCancel: true, noRecord: true }
+      : { label: 'キャンセル率', value: cancelRate + '%', target: `目標: ${cancelTarget}%以下`, pct: Math.min(100, cancelRate <= cancelTarget ? 100 : Math.max(0, 100 - (cancelRate - cancelTarget) * 20)), isCancel: true },
   ];
 
   // Fix patients pct
@@ -1919,13 +1934,13 @@ function renderKPIs() {
 
   const grid = document.getElementById('kpiGrid');
   grid.innerHTML = kpis.map(k => {
-    const c = k.isCancel ? (parseFloat(k.value) <= 5 ? 'var(--green)' : 'var(--orange)') : colorForPct(k.pct);
+    const c = k.noRecord ? 'var(--dim)' : k.isCancel ? (parseFloat(k.value) <= 5 ? 'var(--green)' : 'var(--orange)') : colorForPct(k.pct);
     return `<div class="kpi-card">
       <div class="kpi-label">${k.label}</div>
       <div class="kpi-value" style="color:${inkOf(c)}">${k.value}</div>
       <div class="kpi-target">${k.target}</div>
       <div class="kpi-bar"><div class="kpi-bar-fill" style="width:${Math.min(100,k.pct)}%;background:${c}"></div></div>
-      <div class="kpi-pct" style="color:${inkOf(c)}">${k.pct}%</div>
+      <div class="kpi-pct" style="color:${inkOf(c)}">${k.noRecord ? '記録なし' : k.pct + '%'}</div>
     </div>`;
   }).join('');
 }
@@ -2444,17 +2459,18 @@ function generateBriefing() {
   PTS.filter(p=>p.active).forEach(pt => {
     (md[pt.id]||[]).forEach(e => { totalCancel += e.cancel; totalSessions += e.patients; });
   });
-  const cancelRate = totalSessions > 0 ? (totalCancel / (totalSessions + totalCancel) * 100).toFixed(1) : '0.0';
+  const cancelRate = cancelRateOf(totalCancel, totalSessions);
+  const fmtCancelRate = (r) => r === null ? '—(記録なし)' : r + '%';
 
   // Previous month cancel rate
-  let prevCancelRate = '-';
+  let prevCancelRate = null;
   if (mIdx > 0) {
     const prevKey = MONTHS[mIdx-1].key;
     let pc = 0, ps = 0;
     PTS.filter(p=>p.active).forEach(pt => {
       (dailyData[prevKey][pt.id]||[]).forEach(e => { pc += e.cancel; ps += e.patients; });
     });
-    prevCancelRate = ps > 0 ? (pc / (ps + pc) * 100).toFixed(1) : '0.0';
+    prevCancelRate = cancelRateOf(pc, ps);
   }
 
   // PT topics
@@ -2495,8 +2511,8 @@ ${yesterdayLines.join('\n')}
   今月: ${totalNew}名 / 目標${newTarget}名 (${pct(totalNew, newTarget)}%)
 
 【キャンセル率】
-  今月: ${cancelRate}% ${mIdx > 0 ? `(前月: ${prevCancelRate}%)` : ''}
-  ${parseFloat(cancelRate) <= 5.0 ? '→ 目標範囲内' : '→ 目標(5.0%)を超過中'}
+  今月: ${fmtCancelRate(cancelRate)} ${mIdx > 0 ? `(前月: ${fmtCancelRate(prevCancelRate)})` : ''}
+  ${cancelRate === null ? '' : parseFloat(cancelRate) <= 5.0 ? '→ 目標範囲内' : '→ 目標(5.0%)を超過中'}
 
 【PTトピック】
 ${stars.length > 0 ? '好調:\n' + stars.join('\n') : ''}
@@ -2508,7 +2524,7 @@ ${missingPts.length > 0 ? '【未入力】\n  ' + missingPts.join(', ') + '\n  �
 【本日のアクション】
   ${dailyNeeded > Math.round(totalUnits / Math.max(1, elapsed)) ? '・目標ペースを下回っています。各PTの単位数アップを意識しましょう' : '・順調なペースです。この調子を維持しましょう'}
   ${warnings.length > 0 ? '・' + warnings.map(w => w.trim().replace('▲ ','').split(':')[0]).join(', ') + 'のフォローアップ' : ''}
-  ${parseFloat(cancelRate) > 5.0 ? '・キャンセル率改善のための対策検討' : ''}
+  ${cancelRate !== null && parseFloat(cancelRate) > 5.0 ? '・キャンセル率改善のための対策検討' : ''}
 ━━━━━━━━━━━━━━━━━━━━━━━`;
 
   document.getElementById('briefingText').textContent = text;
@@ -3220,13 +3236,15 @@ function generateDirectorReport() {
   const nl2br = (s) => escapeHtml(s).replace(/\n/g, '<br>');
 
   // この HTML は保存され(reviews[].directorReport)、印刷用の別窓にも写すため、色はトークンでなく値で書く(濃い朱 #A0402C = --shu-deep、朱 #C8553D = --shu)
+  const monthLabel = m ? m.label : mKey;
+  const figuresHeading = `${monthLabel}の数字(${isMonthClosed(mKey) ? '確定値' : '月の途中の値'})`;
   const html = `
     <div class="director-report" style="padding:8px 4px;font-family:'Noto Serif JP',serif;color:#0A0A0F;">
       <h3 style="font-weight:900;font-size:18px;margin:0 0 6px 0;letter-spacing:-0.01em;">リハビリ部門 月次報告</h3>
       <div style="font-size:12px;color:#6E6E78;margin-bottom:24px;">${escapeHtml(m ? m.label : mKey)} / ${escapeHtml(facility)}</div>
 
       <div style="margin-bottom:18px;">
-        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">先月の数字(確定値)</div>
+        <div style="font-weight:800;font-size:11px;letter-spacing:0.14em;color:#A0402C;border-left:2px solid #C8553D;padding-left:8px;margin-bottom:8px;">${escapeHtml(figuresHeading)}</div>
         <div style="font-size:12px;line-height:1.85;">
           実施単位数: <strong>${cur.units} 単位</strong> / 目標 ${targetUnits} 単位 (達成率 ${achievement}%)<br>
           実施患者数(延べ): ${cur.patients} 人 / 新規 ${cur.newPt} 人<br>
