@@ -264,6 +264,32 @@ dialog .row { justify-content: flex-end; margin-top: 18px; }
 .director-report .r-chart svg { display: block; width: 100%; height: auto; }
 .director-report .r-chart text { font-family: var(--sans-jp); font-size: 12px; fill: #4A4A55; }
 #printRoot { display: none; }
+/* 院長報告の紙の形。ふつうはゆったり、振り返りが長くて1枚に収まらないときだけ詰める(.r-dense は printHtml が高さを測って付ける)。
+   行の高さは数で決める。字の幅は書体で違い、折り返しの数が変わるため */
+#printRoot.measure { display: block; position: absolute; top: 0; left: 0; width: 178mm; visibility: hidden; }
+#printRoot .director-report { font-size: 9.5pt; line-height: 1.6; }
+#printRoot .director-report h3 { font-size: 16pt; line-height: 1.3; }
+#printRoot .director-report h3 br { display: none; }
+#printRoot .director-report .r-head { flex-direction: row; align-items: flex-end; padding-bottom: 8px; margin-bottom: 7px; }
+#printRoot .director-report .r-meta { font-size: 9pt; line-height: 1.5; text-align: right; }
+#printRoot .director-report .r-period { margin-bottom: 10px; }
+#printRoot .director-report th, #printRoot .director-report td { padding: 3px 7px; line-height: 1.5; }
+#printRoot .director-report h4 { margin: 13px 0 3px; }
+#printRoot .director-report .r-lead { font-size: 10.5pt; line-height: 1.7; margin-bottom: 9px; }
+#printRoot .director-report .r-outlook { padding: 7px 11px; margin-top: 10px; }
+#printRoot .director-report .r-chart { max-width: 450px; }
+#printRoot .director-report .r-note { margin-top: 12px; padding-top: 6px; font-size: 7.5pt; line-height: 1.55; }
+#printRoot .director-report.r-dense { line-height: 1.5; }
+#printRoot .director-report.r-dense h3 { font-size: 15pt; }
+#printRoot .director-report.r-dense .r-head { padding-bottom: 6px; margin-bottom: 5px; }
+#printRoot .director-report.r-dense .r-meta { font-size: 8.5pt; line-height: 1.4; }
+#printRoot .director-report.r-dense .r-period { margin-bottom: 6px; }
+#printRoot .director-report.r-dense th, #printRoot .director-report.r-dense td { padding: 2px 7px; line-height: 1.4; }
+#printRoot .director-report.r-dense h4 { margin: 9px 0 2px; }
+#printRoot .director-report.r-dense .r-lead { font-size: 10pt; line-height: 1.55; margin-bottom: 5px; }
+#printRoot .director-report.r-dense .r-outlook { padding: 6px 10px; margin-top: 8px; }
+#printRoot .director-report.r-dense .r-chart { max-width: 325px; }
+#printRoot .director-report.r-dense .r-note { margin-top: 8px; padding-top: 5px; line-height: 1.5; }
 
 @media (max-width: 900px) {
   .topbar { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 90; background: var(--kami); border-bottom: 1px solid var(--border); height: 52px; padding: 0 8px; font: 700 17px/1 var(--serif-jp); }
@@ -299,19 +325,6 @@ dialog .row { justify-content: flex-end; margin-top: 18px; }
   body.printing { background: #fff; min-height: 0; padding: 0; }
   body.printing > *:not(#printRoot) { display: none !important; }
   body.printing #printRoot { display: block; }
-  /* 書体で字の幅が違い、折り返しが増える(Noto は IPA より広い)。広い書体でも1枚に収まるよう、行の高さは数で決め、10mm ほど余らせておく */
-  body.printing .director-report { font-size: 9.5pt; line-height: 1.5; }
-  body.printing .director-report h3 { font-size: 15pt; line-height: 1.3; }
-  body.printing .director-report h3 br { display: none; }
-  body.printing .director-report .r-head { padding-bottom: 6px; margin-bottom: 5px; }
-  body.printing .director-report .r-meta { font-size: 8.5pt; line-height: 1.4; }
-  body.printing .director-report .r-period { margin-bottom: 6px; }
-  body.printing .director-report th, body.printing .director-report td { padding: 2px 7px; line-height: 1.4; }
-  body.printing .director-report h4 { margin: 9px 0 2px; }
-  body.printing .director-report .r-lead { font-size: 10pt; line-height: 1.55; margin-bottom: 5px; }
-  body.printing .director-report .r-outlook { padding: 6px 10px; margin-top: 8px; }
-  body.printing .director-report .r-chart { max-width: 325px; }
-  body.printing .director-report .r-note { margin-top: 8px; padding-top: 5px; font-size: 7.5pt; line-height: 1.5; }
   body.printing .director-report table, body.printing .director-report .r-outlook, body.printing .director-report .r-chart, body.printing tr { break-inside: avoid; }
   body.printing .director-report .r-text, body.printing .director-report .r-text tr { break-inside: auto; } /* 長い文は、行の途中でもページを分ける(大きな空きを作らない) */
   body.printing .director-report p { orphans: 2; widows: 2; }
@@ -2795,6 +2808,12 @@ function copyBriefing() {
 function printHtml(html, title) {
   const root = document.getElementById('printRoot'), old = document.title;
   root.innerHTML = html;
+  const report = root.querySelector('.director-report');
+  if (report) { // A4 の中身は 277mm。余りが 12mm を切りそうなら詰める
+    root.classList.add('measure');
+    report.classList.toggle('r-dense', report.getBoundingClientRect().height > 265 * 96 / 25.4);
+    root.classList.remove('measure');
+  }
   document.body.classList.add('printing');
   document.title = title; // PDF に保存するときのファイル名になる
   window.addEventListener('afterprint', () => { document.body.classList.remove('printing'); document.title = old; root.innerHTML = ''; }, { once: true });

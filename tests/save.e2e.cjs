@@ -182,6 +182,16 @@ run({
     }
     await x.close();
   },
+  '院長報告の紙は、ふつうの長さならゆったり、長いときだけ詰める': async () => {
+    const x = await open({ state: V1 });
+    await x.page.evaluate(() => { window.print = () => {}; navigate('monthly-review'); });
+    const dense = () => x.page.evaluate(() => { generateDirectorReport(); printDirectorReport(); const r = !!document.querySelector('#printRoot .r-dense'); window.dispatchEvent(new Event('afterprint')); return r; });
+    await x.page.fill('#reviewGood', '前日の確認の連絡で、空いた枠を4件埋めた。');
+    assert.equal(await dense(), false);
+    for (const id of ['reviewGood', 'reviewBlock1', 'reviewBlock2', 'reviewBlock3', 'reviewBlockReason1', 'reviewBlockReason2', 'reviewAction', 'reviewConsult']) await x.page.fill('#' + id, '前日の確認の連絡を担当者まかせにしていて、週の後半に連絡の漏れが出ている。'.repeat(2));
+    assert.equal(await dense(), true);
+    await x.close();
+  },
   '月の最後の営業日の夕方に作る報告が、暦の月が終わった後と同じ数になる(12か月)': async () => {
     // 1日1人10単位。前月は月ごとに1日だけ多く入れて、月全体と途中までで合計が変わるようにする
     const ids = JSON.parse(V1).PTS.filter((p) => p.active).map((p) => p.id), pad = (n) => String(n).padStart(2, '0');
