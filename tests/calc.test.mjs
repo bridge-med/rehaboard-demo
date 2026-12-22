@@ -233,3 +233,30 @@ test('月の途中で退職した人がいても、全員休みの日は翌日�
   // 有効な人の記録がなければ、未入力のまま
   assert.deepEqual(C.monthStatus('2026-04', md, cal, APR[10], false, ['a', 'gone']).missing, [d]);
 });
+
+test('150日目: 起算日を1日目と数え、今日を含めて残りを返す。前の版の残日数と同じ数', () => {
+  const at = (start, today) => C.dayLimit(start, today, 150);
+  assert.deepEqual(at('2026-04-01', '2026-04-01'), { last: '2026-08-28', left: 150 });
+  assert.deepEqual([at('2026-04-01', '2026-08-28').left, at('2026-04-01', '2026-08-29').left], [1, 0]);
+  assert.equal(at('2027-10-15', '2027-12-31').last, '2028-03-12'); // 年末と2028年2月29日をまたぐ
+  assert.equal(at('2028-02-29', '2028-03-01').left, 149);
+  for (const bad of ['', null, undefined, '2026-02-30', 'x']) assert.equal(at(bad, '2026-04-01'), null);
+  for (const [s, t] of [['2026-07-26', '2026-12-22'], ['2026-07-25', '2026-12-22'], ['2025-11-03', '2026-01-01']]) {
+    const old = Math.round((Date.parse(s) + 150 * 864e5 - Date.parse(t)) / 864e5); // 前の版の式
+    assert.equal(at(s, t).left, old);
+  }
+});
+
+test('単位数の差は、人日の分と1人日あたりの分に分けて、足すと元の差になる', () => {
+  const prev = { a: fill(APR.slice(0, 4), 10).a, b: fill(APR.slice(0, 4), 20).a }, cur = { a: fill(APR.slice(0, 4), 11).a, b: fill(APR.slice(0, 2), 20).a };
+  const r = C.splitDiff(cur, prev);
+  assert.deepEqual([r.diff, r.people, r.pace, r.days], [-36, -30, -6, [8, 6]]);
+  assert.equal(C.splitDiff({}, prev), null);
+  assert.equal(C.splitDiff(cur, prev, APR[1]).days[0], 4);
+  assert.deepEqual([C.dayCapacity([18, 16]), C.dayCapacity([18, undefined]), C.dayCapacity([])], [34, null, null]);
+});
+
+test('保存データの型が違う項目は、受け取らない', () => {
+  const s = C.cleanState({ PTS: 'x', MONTHS: 5, dailyData: 'x', deptTargets: [], ptTargets: null, ptDetailTargets: 1, newThing: 1 });
+  assert.deepEqual(s, { newThing: 1 });
+});

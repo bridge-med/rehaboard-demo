@@ -52,7 +52,7 @@ a { color: var(--shu-deep); }
 .nav-item .icon { width: 18px; height: 18px; flex: none; }
 .nav-item .icon svg { width: 100%; height: 100%; display: block; }
 .sidebar-foot { padding: 14px 20px; border-top: 1px solid var(--border); font-size: 12px; }
-.sidebar-foot a { color: var(--sumi-3); }
+.sidebar-foot a { color: var(--sumi-3); display: inline-block; padding: 6px 0; }
 .topbar { display: none; }
 .overlay { display: none; position: fixed; inset: 0; background: rgba(10,10,15,0.35); z-index: 99; }
 
@@ -300,12 +300,12 @@ dialog .row { justify-content: flex-end; margin-top: 18px; }
   body.printing > *:not(#printRoot) { display: none !important; }
   body.printing #printRoot { display: block; }
   body.printing .director-report { font-size: 9.5pt; line-height: 1.55; }
-  body.printing .director-report th, body.printing .director-report td { padding: 3px 7px; }
-  body.printing .director-report h4 { margin: 11px 0 3px; }
+  body.printing .director-report th, body.printing .director-report td { padding: 2px 7px; }
+  body.printing .director-report h4 { margin: 9px 0 2px; }
   body.printing .director-report .r-lead { font-size: 10pt; line-height: 1.7; margin-bottom: 8px; }
   body.printing .director-report .r-outlook { padding: 6px 10px; margin-top: 8px; }
-  body.printing .director-report .r-chart { max-width: 430px; }
-  body.printing .director-report .r-note { margin-top: 12px; }
+  body.printing .director-report .r-chart { max-width: 350px; }
+  body.printing .director-report .r-note { margin-top: 8px; padding-top: 5px; font-size: 7.5pt; line-height: 1.5; }
   body.printing .director-report table, body.printing .director-report .r-outlook, body.printing .director-report .r-chart, body.printing tr { break-inside: avoid; }
   body.printing .director-report .r-text, body.printing .director-report .r-text tr { break-inside: auto; } /* 長い文は、行の途中でもページを分ける(大きな空きを作らない) */
   body.printing .director-report p { orphans: 2; widows: 2; }
@@ -620,6 +620,13 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 .first-steps .fs-note { margin: 18px 0 0 0; font-size: 12px; line-height: 1.7; color: var(--sumi-2); max-width: 46em; }
 .first-steps .fs-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .first-steps .fs-actions .btn { min-height: 44px; }
+  #patientTable .nw { white-space: nowrap; }
+  #patientTable td, #patientTable th { padding-left: 8px; padding-right: 8px; }
+  .copy-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .copy-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; }
+  .copy-list span { min-width: 12em; }
+  .day150 { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .facts .split { display: block; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -780,7 +787,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 
   <div class="card">
     <h3 class="card-title">算定日数の残り</h3>
-    <p class="sub" style="margin-bottom:10px;">運動器リハビリテーションの150日(起算日から数える)を目安にした残りの日数です。ほかの疾患別リハビリテーションの日数には対応していません。過ぎた人の扱いは、主治医と医事の担当者に確かめてください。</p>
+    <p class="sub" style="margin-bottom:10px;">運動器リハビリテーションの150日を目安にした残りの日数です。起算日を1日目と数え、今日と150日目を含みます。ほかの疾患別リハビリテーションの日数には対応していません。過ぎた人の扱いは、主治医と医事の担当者に確かめてください。</p>
     <div id="patientAlertGrid" class="patient-alert-grid"></div>
   </div>
 
@@ -814,9 +821,9 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
       <table class="data-table" id="patientTable">
         <thead>
           <tr>
-            <th>患者ID</th><th>性別</th><th>年齢</th><th>保険</th>
-            <th>主疾患</th><th>初回介入日</th><th>起算日</th><th>残日数</th>
-            <th>頻度</th><th>担当</th><th>状態</th><th>主訴</th><th>操作</th>
+            <th>患者ID</th><th>残日数</th><th>起算日</th><th>主疾患</th>
+            <th>状態</th><th>頻度</th><th>担当</th><th>主訴</th>
+            <th>性別</th><th>年齢</th><th>保険</th><th>初回介入日</th><th>操作</th>
           </tr>
         </thead>
         <tbody id="patientTableBody"></tbody>
@@ -947,6 +954,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
   <section class="card">
     <h3 class="card-title">部門の目標</h3>
     <div class="form-grid" id="deptTargetGrid"></div>
+    <p class="sub" style="margin-top:10px;">キャンセル率の5%は、初めから入っている仮の値で、公的な基準や他施設の平均ではありません。自施設のこれまでの率を見て決めてください。</p>
   </section>
   <section class="card">
     <h3 class="card-title">セラピスト別の目標と枠</h3>
@@ -992,6 +1000,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
     <p class="sub">エクスポートは、施設名・名簿・目標・実績・担当患者・月次レビューのすべてを1つのファイルに書き出します。ファイルには患者の情報も入るので、置き場所は施設の規程に従ってください。</p>
     <p class="sub">インポートは、ファイルの中身を確かめてから、今のデータと入れ替えます。入れ替える前のデータは、このブラウザに1回分だけ残します。</p>
     <hr style="border:0;border-top:1px solid var(--border);margin:16px 0;">
+    <div id="copyRow" hidden style="margin-bottom:16px;"><p class="sub">新しい版で最初に開いたときなどに、その前のデータをそのまま残したものです。患者の情報も入っています。数字を確かめ終えたら、消してかまいません。</p><ul id="copyList" class="copy-list"></ul></div>
     <div id="sampleRow" hidden style="margin-bottom:16px;"><p class="sub" id="sampleInfo" style="margin-bottom:8px;"></p><button type="button" class="btn btn-secondary btn-sm" onclick="removeSampleNumbers()">見本の数字を消す</button></div>
     <button type="button" class="btn btn-secondary btn-danger btn-sm" onclick="resetAllData()">全データリセット</button>
   </section>
@@ -1071,7 +1080,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
           <input type="date" id="pmInitDate">
         </div>
         <div class="form-group">
-          <label>起算日(残日数の起点)</label>
+          <label>起算日(150日の1日目)</label>
           <input type="date" id="pmStartDate">
         </div>
         <div class="form-group">
@@ -1339,6 +1348,21 @@ const RBCalc = (() => {
     if (remaining <= 0) return { ok: false, rest, reason: '残りの営業日がありません' };
     return { ok: true, rest, perDay: Math.ceil(rest / remaining) };
   }
+  // 前月の同じ営業日までとの単位数の差を、実施した人日の差と、1人日あたりの差に分ける(足すと差に一致する)
+  function splitDiff(md, prevMd, until) {
+    const a = therapist(allEntries(md)), b = therapist(allEntries(prevMd).filter((e) => !until || e.date <= until));
+    if (!a.days || !b.days) return null;
+    const diff = a.units - b.units, people = Math.round((a.days - b.days) * b.perDay);
+    return { diff, people, pace: diff - people, days: [b.days, a.days], perDay: [b.perDay, a.perDay] };
+  }
+  // 有効な担当者の1日の枠の合計。1人でも未設定なら null
+  const dayCapacity = (caps) => (caps.length && caps.every((c) => num(c) > 0) ? caps.reduce((t, c) => t + c, 0) : null);
+  // 起算日を1日目と数えた limit 日目と、今日を含めた残りの日数(limit 日目の当日が1、翌日から0以下)
+  function dayLimit(start, today, limit) {
+    if (!isDate(start) || !isDate(today)) return null;
+    const last = Date.parse(start) + (limit - 1) * 864e5;
+    return { last: new Date(last).toISOString().slice(0, 10), left: Math.round((last - Date.parse(today)) / 864e5) + 1 };
+  }
   const pctOf = (v, target) => (target > 0 ? Math.round(v / target * 100) : null);
 
   // 担当者ごと。実施日数 = 単位数か患者数が1以上の日(出勤日数そのものではない)
@@ -1429,6 +1453,9 @@ const RBCalc = (() => {
     const counts = (o, optional) => { const out = {}; Object.keys(isObj(o) ? o : {}).forEach((k) => { const n = count(o[k]); if (n !== null && !(k === 'cancelRate' && n > 100)) out[k] = n; else if (!optional.includes(k)) out[k] = 0; }); return out; };
     const byMonth = (o, fn) => { const out = {}; Object.keys(o).filter(isYm).forEach((k) => { if (isObj(o[k])) out[k] = fn(o[k]); }); return out; };
     const c = { ...s };
+    // 型の違う項目は使わない(呼び出し側が、欠けた項目として扱う)
+    ['PTS', 'MONTHS'].forEach((k) => { if (k in c && !Array.isArray(c[k])) delete c[k]; });
+    ['deptTargets', 'ptTargets', 'ptDetailTargets', 'dailyData'].forEach((k) => { if (k in c && !isObj(c[k])) delete c[k]; });
     if (Array.isArray(s.PTS)) c.PTS = s.PTS.filter((p) => isObj(p) && p.id != null && p.id !== '').map((p) => ({ ...p, id: str(p.id), name: str(p.name), active: p.active !== false && p.active !== 0 }));
     if (Array.isArray(s.MONTHS)) {
       const seen = new Set();
@@ -1506,7 +1533,7 @@ const RBCalc = (() => {
   }
 
   return { FIELDS, DOW, iso, dowOf, monthDates, isDate, mdText, holidays, holidayName, defaultCalendar, normalizeCalendar, weekdayEvidence, inferCalendar, isOpenDay, isWork,
-    bizDates, enteredDates, workedDates, allOffDates, sampleKey, sampleEntries, dropSamples, totalsChanged, cleanState, sumEntries, sumMonth, cancelRate, monthStatus, samePoint, forecast, required, pctOf, therapist, deptUtilization, byWeekday, weeks, parseCount, readBackup, summarize, dayList };
+    bizDates, enteredDates, workedDates, allOffDates, sampleKey, sampleEntries, dropSamples, totalsChanged, cleanState, sumEntries, sumMonth, cancelRate, monthStatus, samePoint, forecast, required, splitDiff, dayCapacity, dayLimit, pctOf, therapist, deptUtilization, byWeekday, weeks, parseCount, readBackup, summarize, dayList };
 })();
 </script>
 
@@ -1706,6 +1733,7 @@ function sampleReview(key, prevKey) {
     consult: '確認の連絡を、受付の業務に加えてよいか', author: '', share: '',
   };
 }
+if (IS_DEMO) Object.values(deptTargets).forEach(t => { t.cancelRate = 5; }); // 見本の施設が決めた目安として
 if (IS_DEMO) window.reviews = { '2026-03': sampleReview('2026-03', '2026-02'), '2026-04': sampleReview('2026-04', '2026-03') };
 
 
@@ -1720,14 +1748,19 @@ const BROKEN_KEY = 'rb_state_unreadable';    // 読めなかった保存デー�
 const LAST_EXPORT_KEY = 'rb_last_export';
 let calendar = RBCalc.defaultCalendar();
 const NOTICE_KEY = 'rb_notices';             // 一度だけ出す知らせの状態(版の切り替え・休診の確認)
-let storageTrouble = ''; // 'unreadable' | 'partial'(読めない記録があった)
-let saveBlock = '';      // 'othertab'(別のタブが先に保存した。選ぶまで保存を止める) | 'full'(保存できなかった)
+const OLD_COPY_KEY = 'rb_state_before_update'; // 前の版の保存データの控え(新しい版で最初に開いたとき)
+let storageTrouble = ''; // 'unreadable' | 'partial'(読めない記録があった) | 'denied'(ブラウザが読み書きを許していない)
+let copyFailed = false;  // 前の版の控えを置けなかった
+let saveBlock = '';      // 'othertab'(別のタブが先に保存した。選ぶまで保存を止める) | 'keep'(読めない元のデータの控えを置けない。書き出すまで止める) | 'full'(保存できなかった)
 let unsaved = false;     // 画面には入っているが、保存できていない変更がある
 let lastRaw = null;      // このタブが最後に読んだか書いた保存データ
+let extraState = {};     // この版が知らない項目(先の版で増えたもの)。消さずにそのまま保存し直す
+const STATE_KEYS = ['MONTHS', 'PTS', 'deptTargets', 'ptTargets', 'ptDetailTargets', 'dailyData', 'facilityName', 'patients', 'reviews', 'calendar', 'exportDate', 'version'];
 
 function currentState() {
   MONTHS.forEach(m => { m.bizDays = RBCalc.bizDates(m.key, calendar, dailyData[m.key]).length; });
   return {
+    ...extraState,
     MONTHS, PTS, deptTargets, ptTargets, ptDetailTargets, dailyData,
     facilityName: document.getElementById('facilityName')?.value || '',
     patients: window.patients || [],
@@ -1736,11 +1769,23 @@ function currentState() {
   };
 }
 
-function readRaw() { try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; } }
+// ブラウザの設定で localStorage に触れるだけで例外になることがあるので、読むときは必ずここを通す
+function readKey(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function keysOf(prefix) { try { return Object.keys(localStorage).filter(k => k.startsWith(prefix)).sort(); } catch (e) { return []; } }
+const readRaw = () => readKey(STORAGE_KEY);
+function canStore() { try { localStorage.setItem('rb_probe', '1'); localStorage.removeItem('rb_probe'); return true; } catch (e) { return false; } }
+// 同じ中身がなければ、控えを1つ足す。置けたら(すでにあれば) true
+function keepCopy(prefix, raw) {
+  try {
+    const keys = keysOf(prefix);
+    if (!keys.some(k => localStorage.getItem(k) === raw)) localStorage.setItem(keys.length ? prefix + '_' + Date.now() : prefix, raw);
+    return true;
+  } catch (e) { return false; }
+}
 function saveState() {
   if (!IS_PRODUCT) return false;
   unsaved = true;
-  if (saveBlock === 'othertab') return false;
+  if (saveBlock === 'othertab' || saveBlock === 'keep') return false;
   if (readRaw() !== lastRaw) { saveBlock = 'othertab'; renderNotices(); return false; }
   return writeState();
 }
@@ -1768,18 +1813,20 @@ function saved(msg, demoMsg) {
   if (IS_DEMO) { toast(demoMsg || 'デモ版: リロードで消えます'); return true; }
   const ok = saveState();
   toast(ok ? msg : saveBlock === 'othertab' ? 'まだ保存していません。別のタブで保存した内容があります。画面の上で、どちらを残すか選んでください'
+    : saveBlock === 'keep' ? 'まだ保存していません。先に、読めなかった元のデータを、画面の上のボタンで書き出してください'
     : '保存できませんでした。ブラウザの空き容量と、保存を禁止する設定を確かめ、「設定」でエクスポートしてください');
   return ok;
 }
 
 // 一度だけ出す知らせ
 function noticeState() { try { const o = JSON.parse(localStorage.getItem(NOTICE_KEY)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
-function setNotice(k, v) { try { localStorage.setItem(NOTICE_KEY, JSON.stringify({ ...noticeState(), [k]: v })); } catch (e) {} }
+function setNotice(k, v) { try { localStorage.setItem(NOTICE_KEY, JSON.stringify({ ...noticeState(), [k]: v })); return true; } catch (e) { return false; } }
 
 function replaceObject(target, src) { Object.keys(target).forEach(k => delete target[k]); Object.assign(target, src); }
 
 function applyState(raw) {
   const s = RBCalc.cleanState(raw), fromOld = !raw.calendar;
+  extraState = Object.fromEntries(Object.entries(s).filter(([k]) => !STATE_KEYS.includes(k)));
   if (s.MONTHS) MONTHS.splice(0, MONTHS.length, ...s.MONTHS);
   if (s.PTS) PTS.splice(0, PTS.length, ...s.PTS);
   if (s.deptTargets) replaceObject(deptTargets, s.deptTargets);
@@ -1814,7 +1861,7 @@ function removeSampleNumbers() {
   saved(`見本の数字を${nf(n)}件消しました`);
   renderAll();
 }
-function keepSampleNumbers() { setNotice('sampleKept', true); saveState(); toast('残しました。「設定」からいつでも消せます'); renderAll(); }
+function keepSampleNumbers() { setNotice('sampleKept', true); saved('残しました。「設定」からいつでも消せます'); renderAll(); }
 
 function clearSamples() {
   Object.keys(dailyData).forEach(k => Object.keys(dailyData[k] || {}).forEach(id => { dailyData[k][id] = []; }));
@@ -1822,32 +1869,57 @@ function clearSamples() {
   window.reviews = {};
 }
 
+// 見本の数字・目標・施設名を残さない(実際の数字と混ざるため)
+function emptyStart() {
+  const fac = document.getElementById('facilityName');
+  if (fac.value === SAMPLE_FACILITY) fac.value = '';
+  clearSamples();
+  clearSampleTargets();
+}
 function loadState() {
   if (!IS_PRODUCT) return false;
   let raw = null;
+  try { raw = lastRaw = localStorage.getItem(STORAGE_KEY); } catch (e) { storageTrouble = 'denied'; saveBlock = 'full'; emptyStart(); return false; }
+  if (!canStore()) saveBlock = 'full';
+  if (raw === null) return false;
   try {
-    raw = lastRaw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const s = JSON.parse(raw);
-    if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('not an object');
+    const s = JSON.parse(raw), obj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    if (!obj(s)) throw new Error('not an object');
+    // 欠けた項目に、見本の数字や目標が残らないようにする
+    emptyStart();
     applyState(s);
-    const size = (x) => Object.values(x.dailyData || {}).flatMap(md => Object.values(md || {})).reduce((n, l) => n + (Array.isArray(l) ? l.length : 1), 0) + (Array.isArray(x.patients) ? x.patients.length : 0);
-    if (size(s) !== size({ dailyData: s.dailyData ? dailyData : {}, patients: s.patients ? window.patients : [] })) keepUnreadable(raw, 'partial');
+    const lost = !Array.isArray(s.PTS) || !s.PTS.length || !Array.isArray(s.MONTHS) || !s.MONTHS.length || !Array.isArray(s.patients) || ['dailyData', 'deptTargets', 'ptTargets', 'ptDetailTargets'].some(k => !obj(s[k]));
+    const size = (x) => (obj(x.dailyData) ? Object.values(x.dailyData) : []).flatMap(md => Object.values(md || {})).reduce((n, l) => n + (Array.isArray(l) ? l.length : 1), 0) + (Array.isArray(x.patients) ? x.patients.length : 0);
+    if (lost || size(s) !== size({ dailyData, patients: window.patients })) keepUnreadable(raw, 'partial');
+    else if (!s.calendar) copyFailed = !keepOldCopy(raw);
+    adoptUnknownStaff(!Array.isArray(s.PTS) || !s.PTS.length);
     return true;
   } catch (e) {
     console.warn('loadState failed', e);
     keepUnreadable(raw, 'unreadable');
-    clearSamples();
+    emptyStart();
     return false;
   }
 }
-// 読めないデータを、次の保存で上書きして失わないように控えておく
+// 前の版の控え。置いた後に、これからの入力の余地(今の大きさの4分の1)が残らなければ、控えをやめて書き出しを頼む
+function keepOldCopy(raw) {
+  const had = keysOf(OLD_COPY_KEY);
+  if (!keepCopy(OLD_COPY_KEY, raw)) return false;
+  let room = true;
+  try { localStorage.setItem('rb_probe', 'x'.repeat(Math.ceil(raw.length / 4) + 1000)); } catch (e) { room = false; }
+  try { localStorage.removeItem('rb_probe'); if (!room) keysOf(OLD_COPY_KEY).filter(k => !had.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  return room || keysOf(OLD_COPY_KEY).some(k => readKey(k) === raw);
+}
+// 実績はあるのに名簿にいない担当者を、名簿に戻す(名簿の欠けた保存データへの備え)
+function adoptUnknownStaff(noList) {
+  const ids = [...new Set(Object.values(dailyData).flatMap(md => Object.keys(md).filter(id => md[id].length)))];
+  if (noList && ids.length) PTS.splice(0);
+  ids.filter(id => !PTS.some(p => p.id === id)).forEach((id, i) => PTS.push({ id, name: `名簿にない担当者${i + 1}`, active: noList }));
+}
+// 読めないデータを、次の保存で上書きして失わないように控えておく。控えを置けなければ、書き出すまで保存を止める
 function keepUnreadable(raw, kind) {
-    try {
-      const kept = Object.keys(localStorage).filter(k => k.startsWith(BROKEN_KEY)).map(k => localStorage.getItem(k));
-      if (raw && !kept.includes(raw)) localStorage.setItem(kept.length ? BROKEN_KEY + '_' + Date.now() : BROKEN_KEY, raw);
-    } catch (e) {}
-    storageTrouble = kind;
+  storageTrouble = kind;
+  if (!keepCopy(BROKEN_KEY, raw)) saveBlock = 'keep';
 }
 
 // .form-group の中の label と入力欄を結び付ける。id があれば for、なければ aria-label に写す
@@ -1992,6 +2064,7 @@ function escapeAttr(s) {
 }
 const nf = (v) => Number(v).toLocaleString('ja-JP');
 const f1 = (v) => Number(v).toFixed(1);
+const signed1 = (v) => { const x = Math.round(v * 10) / 10; return (x > 0 ? '+' : x < 0 ? '−' : '±') + f1(Math.abs(x)); };
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + nf(Math.abs(v));
 const NA = (reason) => `<span class="na">算出不可</span>${reason ? `<span class="why">${escapeAttr(reason)}</span>` : ''}`;
 const dayLabel = (d) => `${+d.slice(5, 7)}月${+d.slice(8)}日(${RBCalc.DOW[RBCalc.dowOf(d)]})`;
@@ -2022,11 +2095,20 @@ function monthCtx(mKey) {
   const prevSt = prevKey ? RBCalc.monthStatus(prevKey, prevMd, calendar, todayIso(), true, activeIds()) : null;
   const same = RBCalc.samePoint(st, prevSt, prevMd);
   const t = deptTargets[mKey] || {};
-  return { mKey, label: MONTHS[idx].label, md, all, st, sum, prevKey, prevMd, prevSt, same, t,
+  const split = same.ok ? RBCalc.splitDiff(md, prevMd, same.until) : null;
+  const cap = RBCalc.dayCapacity(activeIds().map(id => capOf(mKey, id)));
+  const prevDays = same.ok ? [...RBCalc.workedDates(prevMd)].filter(d => d <= same.until).length : 0;
+  return { mKey, label: MONTHS[idx].label, md, all, st, sum, prevKey, prevMd, prevSt, same, t, split, cap, prevDays,
     fc: RBCalc.forecast(st, sum.units), req: RBCalc.required(t.units, sum.units, st.remaining),
     rate: RBCalc.cancelRate(sum.cancel, sum.patients) };
 }
+// キャンセル率の目安。決めていないときの5%は、初めの版から入れてある仮の値で、外部の基準ではない
 const cancelGoal = (t) => (t.cancelRate == null ? 5 : t.cancelRate);
+const cancelGoalText = (t) => `${cancelGoal(t)}%以下${t.cancelRate == null ? '(仮)' : ''}`;
+// 単位数の差が、人の数から来たのか、1人が1日に行う単位数から来たのか
+const splitText = (c) => (c.split ? `実施した人日 ${nf(c.split.days[0])}→${nf(c.split.days[1])} で ${signed(c.split.people)}、1人日あたり ${f1(c.split.perDay[0])}→${f1(c.split.perDay[1])}単位で ${signed(c.split.pace)}` : '');
+// 目標に届くのに要る1日の単位数が、全員の枠を合わせた数を超えているとき
+const overCap = (c) => (!c.st.closed && c.req.ok && c.req.rest && c.cap && c.req.perDay > c.cap ? `全員の枠を合わせても1日${nf(c.cap)}単位なので、残り${c.st.remaining}営業日では届きません` : '');
 
 function periodText(c) {
   if (!c.st.asOf) return '入力がありません';
@@ -2057,12 +2139,14 @@ function metricRows(c) {
   const pr = p ? RBCalc.cancelRate(p.cancel, p.patients) : null;
   return [
     row('単位数', 'units', t.units),
+    { id: 'perDay', label: '1営業日あたりの単位数', val: c.st.workedDays ? f1(s.units / c.st.workedDays) : '—', prev: p && c.prevDays ? f1(p.units / c.prevDays) : null,
+      diff: p && c.prevDays && c.st.workedDays ? signed1(f1(s.units / c.st.workedDays) - f1(p.units / c.prevDays)) : null, target: t.units > 0 && c.st.total ? f1(t.units / c.st.total) : '未設定', rate: '—' },
     row('患者数(延べ)', 'patients', t.patients),
     row('新規患者数', 'newPatients', t.newPt),
     row('計画書数', 'plans', t.plans),
     { label: 'キャンセル率', val: c.rate === null ? '—' : f1(c.rate) + '%', extra: c.rate === null ? '' : `${nf(s.cancel)}件`,
-      prev: pr === null ? null : f1(pr) + '%', diff: pr === null || c.rate === null ? null : `${c.rate - pr >= 0 ? '+' : '−'}${f1(Math.abs(c.rate - pr))}pt`,
-      target: `${cancelGoal(t)}%以下`, rate: '—' },
+      prev: pr === null ? null : f1(pr) + '%', diff: pr === null || c.rate === null ? null : `${signed1(f1(c.rate) - f1(pr))}pt`,
+      target: cancelGoalText(t), rate: '—' },
   ];
 }
 function metricTable(c, rows, cls = 'data-table stack') {
@@ -2081,8 +2165,11 @@ function renderNotices() {
   const page = currentPage(), main = ['dashboard', 'monthly-review'].includes(page), kept = IS_PRODUCT && lastRaw !== null, ns = IS_PRODUCT ? noticeState() : {};
   const btn = (fn, text) => `<button type="button" class="btn btn-secondary btn-sm" onclick="${fn}">${text}</button>`;
   if (saveBlock === 'othertab') out.push(`<p><strong>別のタブで RehaBoard のデータが変わりました。保存を止めています。</strong>どちらを残すか選んでください。読み込み直すと、このタブでまだ保存していない入力は消えます。</p><span class="row">${btn('reloadFromOther()', '別のタブの内容を読み込み直す')}${btn('overwriteOther()', 'このタブの内容で上書きする')}</span>`);
-  if (saveBlock === 'full') out.push(`<p><strong>いまの内容を保存できていません。</strong>ブラウザの空き容量が足りないか、保存が禁止されています。この画面を閉じる前に書き出してください。保存できると、この知らせは消えます。</p><span class="row">${btn('exportData()', '書き出す')}${btn("saved('保存しました')", 'もう一度保存する')}</span>`);
-  if (storageTrouble) out.push(`<p><strong>${storageTrouble === 'partial' ? '前に保存したデータの中に、読めない記録がありました。' : '前に保存したデータを読めませんでした。'}</strong>元のデータは消さずに、このブラウザに残してあります。書き出しておき、以前のバックアップがあれば「設定」から復元してください。</p>${btn('exportUnreadable()', '元のデータを書き出す')}`);
+  if (saveBlock === 'keep') out.push(`<p><strong>前に保存したデータに、読めない所があります。保存を止めています。</strong>このまま保存すると元のデータが失われますが、控えを置く空きがブラウザにありません。元のデータを書き出すと、保存できるようになります。</p>${btn('exportUnreadable()', '元のデータを書き出す')}`);
+  if (saveBlock === 'full' && !unsaved) out.push(`<p><strong>このブラウザに保存できません。</strong>${storageTrouble === 'denied' ? 'サイトのデータの保存が、ブラウザの設定で禁止されています。前に保存したデータがあっても、読めていません。設定を変えてから開き直してください。' : '空き容量が足りないか、保存が禁止されています。このまま入れた数字は、画面を閉じると消えます。'}</p>${btn("saved('保存しました')", 'もう一度保存する')}`);
+  if (saveBlock === 'full' && unsaved) out.push(`<p><strong>いまの内容を保存できていません。</strong>ブラウザの空き容量が足りないか、保存が禁止されています。この画面を閉じる前に書き出してください。保存できると、この知らせは消えます。</p><span class="row">${btn('exportData()', '書き出す')}${btn("saved('保存しました')", 'もう一度保存する')}</span>`);
+  if (['partial', 'unreadable'].includes(storageTrouble) && saveBlock !== 'keep') out.push(`<p><strong>${storageTrouble === 'partial' ? '前に保存したデータの中に、読めない記録がありました。' : '前に保存したデータを読めませんでした。'}</strong>元のデータは消さずに、このブラウザに残してあります。書き出しておき、以前のバックアップがあれば「設定」から復元してください。</p>${btn('exportUnreadable()', '元のデータを書き出す')}`);
+  if (copyFailed) out.push(`<p><strong>新しい版で保存する前に、書き出しておいてください。</strong>前の版のデータの控えを、このブラウザに置く空きがありませんでした。</p>${btn('exportData()', '書き出す')}`);
   if (kept && main && Array.isArray(ns.totals) && ns.totals.length) out.push(totalsNotice(ns.totals));
   if (kept && main && !ns.sampleKept) {
     const n = sampleCount(inactiveIds());
@@ -2309,9 +2396,9 @@ function renderHead(c) {
   }
   const rate = RBCalc.pctOf(c.sum.units, t), biz = Math.round(c.st.n / c.st.total * 100);
   const facts = [];
-  facts.push([`前月の${c.st.closed ? '月全体' : '同じ営業日まで'}との差`, c.same.ok ? `${signed(c.sum.units - c.same.values.units)}単位 <small>前月 ${nf(c.same.values.units)}単位 / ${escapeAttr(prevPeriodText(c))}</small>` : NA(c.same.reason)]);
-  facts.push(['1営業日あたり', c.st.workedDays ? `${f1(c.sum.units / c.st.workedDays)}単位 <small>実績のある${c.st.workedDays}日の平均</small>` : NA('実績のある日がまだありません')]);
-  if (!c.st.closed) facts.push(['目標まで', !c.req.ok ? (c.req.rest ? `${nf(c.req.rest)}単位 <small>${c.req.reason}</small>` : NA(c.req.reason)) : c.req.rest === 0 ? '達しています' : `あと${nf(c.req.rest)}単位 <small>残り${c.st.remaining}営業日、1日あたり${nf(c.req.perDay)}単位</small>`]);
+  facts.push([`前月の${c.st.closed ? '月全体' : '同じ営業日まで'}との差`, c.same.ok ? `${signed(c.sum.units - c.same.values.units)}単位 <small>前月 ${nf(c.same.values.units)}単位 / ${escapeAttr(prevPeriodText(c))}</small>${c.split ? `<small class="split">内訳: ${splitText(c)}</small>` : ''}` : NA(c.same.reason)]);
+  facts.push(['1営業日あたり', c.st.workedDays ? `${f1(c.sum.units / c.st.workedDays)}単位 <small>実績のある${c.st.workedDays}日の平均${c.same.ok && c.prevDays ? `。前月は ${f1(c.same.values.units / c.prevDays)}単位` : ''}</small>` : NA('実績のある日がまだありません')]);
+  if (!c.st.closed) facts.push(['目標まで', !c.req.ok ? (c.req.rest ? `${nf(c.req.rest)}単位 <small>${c.req.reason}</small>` : NA(c.req.reason)) : c.req.rest === 0 ? '達しています' : `あと${nf(c.req.rest)}単位 <small>残り${c.st.remaining}営業日、1日あたり${nf(c.req.perDay)}単位</small>${overCap(c) ? `<small class="split">${overCap(c)}</small>` : ''}`]);
   else if (t) facts.push(['目標との差', `${signed(c.sum.units - t)}単位`]);
   box.innerHTML = `<div class="head"><div>
       <p class="head-num"><b>${nf(c.sum.units)}</b>単位 ${t ? ` / 目標 ${nf(t)}` : '<span class="na">/ 目標は未設定</span>'}</p>
@@ -2325,7 +2412,7 @@ function renderDashboard() {
   renderHead(c);
   document.getElementById('kpiGrid').closest('section').hidden = !c.st.asOf;
   document.getElementById('yesterdayGrid').closest('section').hidden = !RBCalc.enteredDates(c.all).size;
-  document.getElementById('kpiGrid').innerHTML = c.st.asOf ? metricTable(c, metricRows(c).slice(1)) + sameWhy(c)
+  document.getElementById('kpiGrid').innerHTML = c.st.asOf ? metricTable(c, metricRows(c).slice(1).filter(r => r.id !== 'perDay')) + sameWhy(c)
     + (c.sum.patients > 0 && c.sum.cancel === 0 ? '<p class="sub" style="margin-top:8px;">キャンセルの入力が1件もない月です。数えていない場合、キャンセル率は実態を表しません。</p>' : '') : '<p class="sub">入力すると、ここに出ます。</p>';
   renderChart();
   renderLastDay(c);
@@ -2374,7 +2461,7 @@ function renderPtList() {
   const list = MONTHS.slice(Math.max(0, currentMonthIdx - 11), currentMonthIdx + 1).map(m => { const x = monthCtx(m.key); return { m, x }; }).filter(o => o.x.st.asOf);
   if (list.length) {
     const items = list.map(({ m, x }) => ({ label: `${+m.key.slice(5)}月`, v: x.rate, target: cancelGoal(x.t), soft: !x.st.closed }));
-    tr.innerHTML = legendHtml([['box', COL.actual, 'キャンセル率'], ['dash', COL.ink, '目安(目標設定で変えられます)']]) + `<div class="chart" style="max-width:760px;">${barSvg(Math.min(760, Math.max(280, tr.clientWidth || 760)), items, '月ごとのキャンセル率', '%')}</div>${items.some(i => i.soft) ? '<p class="sub">淡い色は、まだ途中の月です。</p>' : ''}`
+    tr.innerHTML = legendHtml([['box', COL.actual, 'キャンセル率'], ['dash', COL.ink, '目安(「目標設定」の値。決めていなければ仮の5%)']]) + `<div class="chart" style="max-width:760px;">${barSvg(Math.min(760, Math.max(280, tr.clientWidth || 760)), items, '月ごとのキャンセル率', '%')}</div>${items.some(i => i.soft) ? '<p class="sub">淡い色は、まだ途中の月です。</p>' : ''}`
       + dataTable(['月', 'キャンセル率', 'キャンセル', '患者数(延べ)'], list.map(({ m, x }) => [m.label, x.rate === null ? '—' : f1(x.rate) + '%', nf(x.sum.cancel), nf(x.sum.patients)]));
     attachTip(tr, list.map(({ m, x }) => `${m.label}\n${x.rate === null ? '—' : f1(x.rate) + '%'}(${x.sum.cancel}件)`));
   } else tr.innerHTML = '<p class="sub">入力がありません。</p>';
@@ -2433,7 +2520,9 @@ function renderSheet() {
   btn.textContent = open ? 'この日を休診日にする' : 'この日を診療日にする';
   btn.hidden = open && RBCalc.workedDates(md).has(sheetDate); // 実績のある日は休診日にできない
   const has = RBCalc.enteredDates(md).has(sheetDate);
-  sheetMsg(has ? '保存済みの記録を表示しています。直して保存すると上書きします。' : '');
+  const twice = pts.filter(p => (md[p.id] || []).filter(e => e.date === sheetDate).length > 1).map(p => p.name);
+  if (twice.length) sheetMsg(`${twice.join('、')}の記録が、この日に2件以上あります。合計には全部が入っています。表には1件目だけを出しているので、保存すると表の1件に置き換わります。`, true);
+  else sheetMsg(has ? '入力済みの記録です。直して保存すると、置き換わります。' : '');
   document.getElementById('saveSheetBtn').textContent = `${RBCalc.mdText(sheetDate)}を保存`;
 }
 function isBizDay(d) { return RBCalc.isOpenDay(d, calendar) || RBCalc.workedDates(dailyData[d.slice(0, 7)]).has(d); }
@@ -2503,7 +2592,7 @@ function saveSheet() {
   const left = rows.filter(r => r.empty).length;
   sheetDirty = false;
   renderAll();
-  sheetMsg((left ? `保存しました。未入力が${left}人あります。` : '保存しました。') + (sheetDate > todayIso() && rows.some(x => !x.empty && !x.entry.off) ? '今日より先の日付です。その日が来るまで、合計には入れません。' : ''));
+  sheetMsg((IS_DEMO ? '画面に反映しました。デモ版なので、読み込み直すと消えます。' : '保存しました。') + (left ? `未入力が${left}人あります。` : '') + (sheetDate > todayIso() && rows.some(x => !x.empty && !x.entry.off) ? '今日より先の日付です。その日が来るまで、合計には入れません。' : ''));
 }
 function copyPrevDay() {
   const all = MONTHS.flatMap(m => [...RBCalc.workedDates(dailyData[m.key])]).filter(d => d < sheetDate).sort();
@@ -2628,7 +2717,7 @@ function briefingText(date, withNames) {
   const todo = [];
   if (missing.length) todo.push(`  この日の入力がまだの人: ${withNames ? missing.map(p => p.name).join('、') : `${missing.length}人`}`);
   if (st.gaps.length) todo.push(`  入力のない営業日: ${RBCalc.dayList(st.gaps)}`);
-  if (soon.length) todo.push(`  起算日から150日までの残りが${ALERT_DAYS}日以内か、過ぎている患者: ${soon.length}人(「担当患者」で確認。運動器の目安)`);
+  if (soon.length) todo.push(`  150日目(起算日を1日目)までの残りが${ALERT_DAYS}日以内か、過ぎた患者: ${soon.length}人(「担当患者」で確認。運動器の目安)`);
   if (todo.length) L.push('', '確かめること', ...todo);
   return L.join('\n');
 }
@@ -2681,7 +2770,7 @@ const ACTION_IDS = { content: 'reviewAction', owner: 'reviewActionOwner', metric
 
 function renderReviewNumbers(c) {
   document.getElementById('reviewPeriod').innerHTML = c.st.asOf ? escapeAttr(`集計期間 ${periodText(c)}${c.st.closed ? '' : '。月の途中の数字です。'}${shortText(c) ? shortText(c) + '。' : ''}${partialText(c) ? partialText(c) + '。' : ''}`) + shortBtn(c) : 'この月の入力がありません。';
-  document.getElementById('reviewMetrics').innerHTML = c.st.asOf ? metricTable(c, metricRows(c)) + sameWhy(c) + (!c.st.closed && c.prevSt?.asOf ? `<p class="sub" style="margin-top:8px;">参考: 前月の月全体(${c.prevSt.total}営業日)は ${nf(RBCalc.sumMonth(c.prevMd).units)}単位です。期間が違うので、差は出していません。</p>` : '') : '';
+  document.getElementById('reviewMetrics').innerHTML = c.st.asOf ? metricTable(c, metricRows(c)) + sameWhy(c) + (c.split ? `<p class="sub" style="margin-top:8px;">単位数の差 ${signed(c.split.diff)} の内訳: ${splitText(c)}。1人日あたりには、担当者の組み合わせや、新規とキャンセルの多さも表れます。</p>` : '') + (!c.st.closed && c.prevSt?.asOf ? `<p class="sub" style="margin-top:8px;">参考: 前月の月全体(${c.prevSt.total}営業日)は ${nf(RBCalc.sumMonth(c.prevMd).units)}単位です。期間が違うので、差は出していません。</p>` : '') : '';
   document.getElementById('reviewOutlook').innerHTML = outlookHtml(c);
 }
 function renderMonthlyReviewPage() {
@@ -2724,7 +2813,7 @@ function sanitizeReport(html) {
 function reportLead(c) {
   const t = c.t.units || 0, s = [];
   s.push(`単位数は <strong>${nf(c.sum.units)}単位</strong>${t ? `で、月の目標 ${nf(t)}単位の <strong>${RBCalc.pctOf(c.sum.units, t)}%</strong> です${c.st.closed ? '' : `(営業日の経過は${Math.round(c.st.n / c.st.total * 100)}%)`}` : 'です'}。`);
-  if (c.same.ok) s.push(`前月の${c.st.closed ? '月全体' : '同じ営業日まで'}と比べて ${signed(c.sum.units - c.same.values.units)}単位です。`);
+  if (c.same.ok) s.push(`前月の${c.st.closed ? '月全体' : '同じ営業日まで'}と比べて ${signed(c.sum.units - c.same.values.units)}単位です${c.split ? `(${splitText(c)})` : ''}。`);
   if (c.rate !== null) s.push(`キャンセル率は ${f1(c.rate)}%です。`);
   return s.join('');
 }
@@ -2745,13 +2834,13 @@ function buildReport(c) {
     <p class="r-lead">${reportLead(c)}</p>
     <div class="r-scroll">${metricTable(c, metricRows(c), '')}</div>
     ${c.same.ok ? '' : `<p class="r-period" style="margin:6px 0 0;">前月との比較は算出していません。${escapeAttr(c.same.reason)}。</p>`}
-    ${c.fc.ok && c.st.remaining > 0 ? `<div class="r-outlook"><strong>見込み</strong> このペースが続くと、月末は ${nf(c.fc.value)}単位${gap === null ? '' : `(目標との差 ${signed(gap)}単位)`}。${c.req.ok && c.req.rest ? `目標に届くには、残り${c.st.remaining}営業日で1日あたり${nf(c.req.perDay)}単位が要ります(いまの平均は ${f1(c.fc.avg)}単位)。` : ''}</div>` : ''}
+    ${c.fc.ok && c.st.remaining > 0 ? `<div class="r-outlook"><strong>見込み</strong> このペースが続くと、月末は ${nf(c.fc.value)}単位${gap === null ? '' : `(目標との差 ${signed(gap)}単位)`}。${c.req.ok && c.req.rest ? `目標に届くには、残り${c.st.remaining}営業日で1日あたり${nf(c.req.perDay)}単位が要ります(いまの平均は ${f1(c.fc.avg)}単位)。${overCap(c) ? overCap(c) + '。' : ''}` : ''}</div>` : ''}
     ${trend.length > 1 ? sec(`月ごとの単位数${trend.some(x => x.t.units) ? '(破線は目標' + (c.st.closed ? ')' : '、淡い色は途中の月)') : ''}`, `<div class="r-chart">${barSvg(560, trend.map(x => ({ label: x.label.replace(/^\d+年/, ''), v: x.sum.units, target: x.t.units, soft: !x.st.closed })), '月ごとの単位数', '', 170).replace(/<rect data-i[^>]*>(<\/rect>)?/g, '')}</div>`) : ''}
     ${r.good ? sec('良かった点', `<p>${br(r.good)}</p>`) : ''}
     ${blocks.length ? sec('詰まりポイント', `<table class="${cls(blocks.flatMap(b => [b.name, b.num, b.reason]))} r-blocks"><thead><tr><th>詰まり</th><th>数字の動き</th><th>思い当たる要因</th></tr></thead><tbody>${blocks.map(b => `<tr><td>${br(b.name)}</td><td>${br(b.num)}</td><td>${br(b.reason)}</td></tr>`).join('')}</tbody></table>`) : ''}
     ${a.content ? sec(c.st.closed ? '来月の改善アクション' : '改善アクション', `<p><strong>${br(a.content)}</strong></p>${a.owner || a.metric || a.due || a.stop ? `<table class="${cls(acts.map(x => x[1]))}"><thead><tr>${acts.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody><tr>${acts.map(x => `<td>${br(x[1])}</td>`).join('')}</tr></tbody></table>` : ''}`) : ''}
     ${r.consult ? sec('ご相談したいこと', `<p>${br(r.consult)}</p>`) : ''}
-    <p class="r-note">患者数は、日ごとの患者数を足した延べ人数です。キャンセル率 = キャンセル ÷(患者数 + キャンセル)。${c.same.ok && !c.st.closed ? '前月は、同じ第' + c.same.n + '営業日までで比べています。' : ''}${c.fc.ok && c.st.remaining > 0 ? '見込み = 実績 + 実績のある日の平均 × 残りの営業日。予約の入り方や休みの予定は入っていません。' : ''}</p>
+    <p class="r-note">患者数は、日ごとの患者数を足した延べ人数です。キャンセル率 = キャンセル ÷(患者数 + キャンセル)。${c.t.cancelRate == null ? '目標の5%は、施設で決めるまでの仮の値です。' : ''}${c.split ? '人日は、実績のある担当者の数を日ごとに足したものです。' : ''}1営業日あたりは実績のある日の平均で、その目標は、月の目標 ÷ 月の営業日です。${c.same.ok && !c.st.closed ? '前月は、同じ第' + c.same.n + '営業日までで比べています。' : ''}${c.fc.ok && c.st.remaining > 0 ? '見込み = 実績 + 実績のある日の平均 × 残りの営業日。予約の入り方や休みの予定は入っていません。' : ''}</p>
   </div>`;
 }
 function generateDirectorReport() {
@@ -2822,7 +2911,10 @@ function renderSettings() {
   document.getElementById('sampleInfo').textContent = samples ? `見本の数字(架空)が${nf(samples)}件、2026年1〜4月に残っています。無効にした担当者の分は合計に入れていません。` : '';
   document.getElementById('calSummary').innerHTML = `<strong>${escapeAttr(cm().label)}は${st.total}営業日です。</strong>${extra.length ? `休みの曜日に診療する日: ${extra.join('、')}` : ''}`;
   document.getElementById('licenseInfoCard').style.display = IS_PRODUCT ? 'block' : 'none';
-  document.getElementById('undoImportBtn').hidden = !(IS_PRODUCT && localStorage.getItem(BACKUP_KEY));
+  document.getElementById('undoImportBtn').hidden = !(IS_PRODUCT && readKey(BACKUP_KEY));
+  const kept = IS_PRODUCT ? copies() : [];
+  document.getElementById('copyRow').hidden = !kept.length;
+  document.getElementById('copyList').innerHTML = kept.map((c, i) => `<li><span>${c.label}</span><button type="button" class="btn btn-secondary btn-sm" onclick="exportCopy(${i})" aria-label="${c.label}を書き出す">書き出す</button><button type="button" class="btn btn-secondary btn-sm" onclick="removeCopy(${i})" aria-label="${c.label}を消す">消す</button></li>`).join('');
   const days = IS_PRODUCT ? daysSinceExport() : null;
   document.getElementById('backupState').textContent = IS_DEMO ? 'デモ版では、書き出しと読み込みは使えません。' : days === null ? 'このブラウザでは、まだ一度も書き出していません。' : days === 0 ? '今日、書き出しました。' : `最後の書き出しから${days}日たっています。`;
   document.getElementById('ptMasterList').innerHTML = PTS.map((pt, i) => `<div class="pt-list-item ${pt.active ? '' : 'inactive'}"><div><strong>${escapeAttr(pt.name)}</strong>${pt.active ? '' : ' <span class="na">無効</span>'}</div>
@@ -2873,7 +2965,7 @@ function addPtDialog() {
 // バックアップと復元
 // ===================================================================
 function daysSinceExport() {
-  const d = localStorage.getItem(LAST_EXPORT_KEY);
+  const d = readKey(LAST_EXPORT_KEY);
   if (!RBCalc.isDate(d)) return null;
   return Math.max(0, Math.round((Date.parse(localToday()) - Date.parse(d)) / 864e5));
 }
@@ -2888,11 +2980,24 @@ function exportData() {
   if (IS_DEMO) { toast('エクスポートはフル機能版で利用できます'); return; }
   download(exportText(), `rehaboard_${localToday()}.json`);
   try { localStorage.setItem(LAST_EXPORT_KEY, localToday()); } catch (e) {}
+  copyFailed = false;
   toast('エクスポートしました。ダウンロードの保存先を確かめてください');
   renderAll();
 }
 function exportUnreadable() {
-  Object.keys(localStorage).filter(k => k.startsWith(BROKEN_KEY)).forEach((k, i) => download(localStorage.getItem(k), `rehaboard_unreadable_${i + 1}.txt`));
+  const stop = saveBlock === 'keep', list = stop ? [readRaw()] : keysOf(BROKEN_KEY).map(readKey);
+  list.forEach((t, i) => download(t, `rehaboard_unreadable_${i + 1}.txt`));
+  if (stop) { saveBlock = ''; renderNotices(); toast('元のデータを書き出しました。保存先を確かめてください。次の操作から保存します'); }
+}
+// このブラウザに置いてある控え(前の版のデータ、読めなかったデータ)
+const COPY_KINDS = [[OLD_COPY_KEY, '前の版のデータ', 'rehaboard_before_update', 'json'], [BROKEN_KEY, '読めなかったデータ', 'rehaboard_unreadable', 'txt']];
+const copies = () => COPY_KINDS.flatMap(([prefix, name, file, ext]) => keysOf(prefix).map((key, i) => ({ key, label: `${name}の控え${i ? i + 1 : ''}`, file: `${file}${i ? '_' + (i + 1) : ''}.${ext}` })));
+function exportCopy(i) { const c = copies()[i], t = c && readKey(c.key); if (t) { download(t, c.file); toast('控えを書き出しました。前の版のデータは「JSON インポート」で読み込めます'); } }
+function removeCopy(i) {
+  const c = copies()[i];
+  if (!c || !confirm(`${c.label}を、このブラウザから消します。今のデータは変わりません。取り消せません。よろしいですか?`)) return;
+  try { localStorage.removeItem(c.key); toast('控えを消しました'); } catch (e) { toast('控えを消せませんでした'); }
+  renderSettings();
 }
 
 let pendingImport = null, importText = '', importName = '';
@@ -2940,36 +3045,52 @@ function afterReplace() {
 }
 function applyImport() {
   if (!pendingImport) return;
-  if (saveBlock === 'othertab' || readRaw() !== lastRaw) { closeImport(); saveBlock = 'othertab'; renderNotices(); saved(''); return; }
+  if (['othertab', 'keep'].includes(saveBlock) || readRaw() !== lastRaw) { closeImport(); if (saveBlock !== 'keep') saveBlock = 'othertab'; renderNotices(); saved(''); return; }
   try { localStorage.setItem(BACKUP_KEY, JSON.stringify(currentState())); } catch (e) {
     // 控えを置けないときは、ファイルに書き出してから進む
     if (!confirm('このブラウザに控えを残す空きがありません。今のデータをファイルに書き出してから入れ替えます。よろしいですか?')) return;
     download(exportText(), `rehaboard_before_import_${localToday()}.json`);
   }
-  const totals = noticeState().totals || null;
+  const totals = noticeState().totals || null, next = pendingImport;
   setNotice('totals', null);
-  applyState(pendingImport);
-  setNotice('totalsBefore', totals); // 「復元の前に戻す」で、知らせの状態も戻す
   closeImport();
-  afterReplace();
-  saved('復元しました。「復元の前に戻す」で取り消せます');
+  if (replaceAll(next, '復元しました。「復元の前に戻す」で取り消せます', totals)) setNotice('totalsBefore', totals); // 「復元の前に戻す」で、知らせの状態も戻す
   renderAll();
 }
-function undoImport() {
-  const raw = localStorage.getItem(BACKUP_KEY);
-  if (!raw || !confirm('最後の復元の前のデータに戻します。復元した後の入力は消えます。よろしいですか?')) return;
-  try { applyState(JSON.parse(raw)); } catch (e) { toast('控えを読めませんでした。今のデータは変わっていません'); return; }
-  setNotice('totals', noticeState().totalsBefore || null);
+// データをまるごと入れ替えて保存する。保存できなければ、画面も元のデータに戻す
+// (保存できないブラウザで初めから使っているときは、画面の上だけで入れ替える)
+function replaceAll(next, okMsg, totals) {
+  const before = JSON.stringify(currentState()), memoryOnly = saveBlock === 'full';
+  applyState(next);
   afterReplace();
-  if (saved('復元の前のデータに戻しました')) localStorage.removeItem(BACKUP_KEY);
+  if (saved(okMsg)) return true;
+  if (memoryOnly) return false;
+  applyState(JSON.parse(before));
+  afterReplace();
+  setNotice('totals', totals);
+  if (saveBlock === 'full') { saveBlock = ''; unsaved = false; }
+  toast('入れ替えられませんでした。ブラウザに保存する空きがありません。今のデータは変わっていません');
+  return false;
+}
+function undoImport() {
+  const raw = readKey(BACKUP_KEY);
+  if (!raw || !confirm('最後の復元の前のデータに戻します。復元した後の入力は消えます。よろしいですか?')) return;
+  if (!saveState() && ['othertab', 'keep'].includes(saveBlock)) { saved(''); return; }
+  let next;
+  try { next = JSON.parse(raw); } catch (e) { toast('控えを読めませんでした。今のデータは変わっていません'); return; }
+  const ns = noticeState();
+  if (replaceAll(next, '復元の前のデータに戻しました', ns.totals || null)) {
+    setNotice('totals', ns.totalsBefore || null);
+    try { localStorage.removeItem(BACKUP_KEY); } catch (e) {}
+  }
   renderAll();
 }
 function resetAllData() {
-  if (!confirm('全データをリセットして初期状態に戻しますか?\n復元の控えも消え、取り消せません。必要なら先に「JSON エクスポート」をしてください。')) return;
+  if (!confirm('全データをリセットして初期状態に戻しますか?\nこのブラウザに残した控えもすべて消え、取り消せません。必要なら先に「JSON エクスポート」をしてください。')) return;
   if (!confirm('本当によろしいですか?このブラウザの RehaBoard のデータがすべて消えます。')) return;
-  try {
-    Object.keys(localStorage).filter(k => k === STORAGE_KEY || k === BACKUP_KEY || k.startsWith(BROKEN_KEY) || [LAST_EXPORT_KEY, NOTICE_KEY, WIZARD_DONE_KEY, FIRST_STEPS_KEY].includes(k)).forEach(k => localStorage.removeItem(k));
-  } catch (e) {}
+  const mine = () => [STORAGE_KEY, BACKUP_KEY, LAST_EXPORT_KEY, NOTICE_KEY, WIZARD_DONE_KEY, FIRST_STEPS_KEY, ...keysOf(BROKEN_KEY), ...keysOf(OLD_COPY_KEY)].filter(k => readKey(k) !== null);
+  try { mine().forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  if (mine().length || storageTrouble === 'denied') { toast('消せませんでした。ブラウザがデータの変更を許していません。ブラウザの設定で、このサイトのデータを消してください'); renderAll(); return; }
   sheetDirty = false; reviewDirty = false; unsaved = false;
   toast('リセットしました。読み込み直します');
   setTimeout(() => location.reload(), 800);
@@ -2979,18 +3100,13 @@ function resetAllData() {
 // PATIENTS(担当患者リスト)
 // ===================================================================
 const ALERT_DAYS = 30;          // 残日数アラート閾値
-const STARTDATE_LIMIT_DAYS = 150; // 起算日 + 150日 を上限の目安(整形運動器)
+// 運動器リハビリテーション料の標準的算定日数(H002 注1)。起算日を1日目と数える。数え方の根拠:
+// 疑義解釈資料その2(令和8年4月1日)問70 が、早期リハビリテーション加算の「起算日」「急性増悪から7日目」を、その日を1日目として数えている。
+// 運動器の150日の数え方を直接書いた資料は見つけていないので、画面では目安とする
+const STARTDATE_LIMIT_DAYS = 150;
 
-function getDaysLeft(p) {
-  if (!p || !p.startDate) return null;
-  const start = new Date(p.startDate + 'T00:00:00');
-  if (isNaN(start.getTime())) return null;
-  const limit = new Date(start);
-  limit.setDate(limit.getDate() + STARTDATE_LIMIT_DAYS);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((limit - today) / (1000 * 60 * 60 * 24));
-}
+const limitOf = (p) => (p ? RBCalc.dayLimit(p.startDate, localToday(), STARTDATE_LIMIT_DAYS) : null);
+function getDaysLeft(p) { const l = limitOf(p); return l && l.left; }
 
 // 有効な担当者と、無効でも担当患者が残っている人(引き継ぎの漏れを見えるようにする)
 function ptsWithPatients() { return PTS.filter(p => p.active || (window.patients || []).some(x => x.ptId === p.id)); }
@@ -3121,10 +3237,12 @@ function renderPatients() {
       let daysHtml = '<span style="color:var(--dim)">-</span>';
       let rowBg = '';
       if (daysLeft !== null) {
+        const last = limitOf(p).last, lastText = (last.slice(0, 4) === localToday().slice(0, 4) ? '' : last.slice(0, 4) + '/') + RBCalc.mdText(last);
         if (daysLeft <= 0) { daysHtml = `<span class="days-left lv-red">150日を過ぎた</span>`; rowBg = 'background:#FBE5DD;'; }
         else if (daysLeft <= 7) { daysHtml = `<span class="days-left lv-orange">${daysLeft}日</span>`; rowBg = 'background:var(--taisha-wash);'; }
         else if (daysLeft <= ALERT_DAYS) { daysHtml = `<span class="days-left lv-yellow">${daysLeft}日</span>`; }
         else { daysHtml = `${daysLeft}日`; }
+        daysHtml += `<small class="day150">150日目は${lastText}</small>`;
       }
       const statusClass = p.status === '通院中' ? 'tsuchu' :
                           p.status === '中断' ? 'chudan' :
@@ -3133,18 +3251,18 @@ function renderPatients() {
       const safePid = 'p' + rowNo++;
 
       html.push(`<tr class="therapist-row therapist-group-${safeId}" data-pid="${escapeAttr(p.id)}" tabindex="0" style="${rowBg}cursor:pointer;" onclick="toggleHandover('${safePid}', event)">
-        <td><strong>${escapeAttr(p.id)}</strong> </td>
-        <td>${escapeAttr(p.sex || '-')}</td>
-        <td>${escapeAttr(p.ageGroup || '-')}</td>
-        <td>${escapeAttr(p.insurance || '-')}</td>
+        <td><strong>${escapeAttr(p.id)}</strong></td>
+        <td class="nw">${daysHtml}</td>
+        <td class="nw">${escapeAttr(p.startDate || '-')}</td>
         <td>${escapeAttr(p.category || '-')}</td>
-        <td>${escapeAttr(p.initDate || '-')}</td>
-        <td>${escapeAttr(p.startDate || '-')}</td>
-        <td>${daysHtml}</td>
-        <td>${p.freq ? `週${escapeAttr(p.freq)}回` : '-'}</td>
+        <td class="nw"><span class="patient-status-pill ${statusClass}">${escapeAttr(p.status)}</span></td>
+        <td class="nw">${p.freq ? `週${escapeAttr(p.freq)}回` : '-'}</td>
         <td>${escapeAttr(ptName)}</td>
-        <td><span class="patient-status-pill ${statusClass}">${escapeAttr(p.status)}</span></td>
         <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeAttr(main)}">${escapeAttr(main || '-')}</td>
+        <td class="nw">${escapeAttr(p.sex || '-')}</td>
+        <td class="nw">${escapeAttr(p.ageGroup || '-')}</td>
+        <td class="nw">${escapeAttr(p.insurance || '-')}</td>
+        <td class="nw">${escapeAttr(p.initDate || '-')}</td>
         <td style="white-space:nowrap">
           <button class="btn btn-secondary btn-sm" data-edit="${escapeAttr(p.id)}">編集</button>
           <button class="btn btn-secondary btn-sm" data-del="${escapeAttr(p.id)}">削除</button>
@@ -3481,11 +3599,7 @@ function wizardNext() {
 function wizardSkip() {
   if (!confirm('初期設定をスキップしますか?見本の数字は消え、空の状態から始まります。施設名・診療日・名簿・目標は、後で「設定」と「目標設定」で決められます。')) return;
   try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); localStorage.setItem(FIRST_STEPS_KEY, 'show'); } catch (e) {}
-  // 見本の施設名と数字は残さない(実際の数字と混ざるため)
-  const facEl = document.getElementById('facilityName');
-  if (facEl.value === SAMPLE_FACILITY) facEl.value = '';
-  clearSamples();
-  clearSampleTargets();
+  emptyStart();
   saveState();
   hideWizard();
   renderAll();
@@ -3529,7 +3643,7 @@ function renderFirstSteps() {
 }
 
 function closeFirstSteps() {
-  try { localStorage.setItem(FIRST_STEPS_KEY, 'done'); } catch (e) {}
+  try { localStorage.setItem(FIRST_STEPS_KEY, 'done'); } catch (e) { saved(''); return; }
   renderFirstSteps();
   toast('案内を閉じました。データの置き場所と移し方は「設定」にあります');
 }
@@ -3567,10 +3681,13 @@ function openKpiHelp() {
     ['前月の同じ営業日まで', '今月が第10営業日まで入っていれば、前月も第10営業日までを足して比べます。どちらかに未入力の営業日があると、算出不可になります。'],
     ['月末の着地見込み', '実績 +(実績のある日の1日平均 × 残りの営業日)。今日の入力は、全員分そろってから数えます。予約の入り方や休みの予定は入っていません。'],
     ['1日あたりに必要な単位', '(月の目標 − 実績)÷ 残りの営業日。端数は切り上げです。'],
+    ['単位数の差の内訳', '人日(実績のある担当者の数を日ごとに足したもの)の差 × 前月の1人日あたりの単位数を「人日」の分、残りを「1人日あたり」の分としています。足すと差に一致します。'],
+    ['150日目までの残り', '運動器リハビリテーション料の標準的算定日数(150日)の目安です。起算日を1日目と数え、今日と150日目を含みます(150日目の当日が残り1日)。この数え方は、厚生労働省の疑義解釈資料その2(2026年4月1日)問70が、早期リハビリテーション加算の起算日で示した例に合わせました。150日の数え方を直接示した資料は確認できていないので、請求の判断は医事の担当者か地方厚生局に確かめてください。'],
+    ['キャンセル率の目安', '「目標設定」で決めた値です。決めていないときの5%は仮の値で、外部の基準ではありません。'],
     ['稼働率', '単位数 ÷(1日の枠 × 実施日数)。1日の枠は「目標設定」で決めた数で、空なら算出不可です。'],
   ];
   // 購入者への告知(数か月置いてから外してよい)
-  const note = `<div class="kpi-help-note"><strong>2026年12月に変えたこと</strong>営業日から祝日を除くようにしました。月次レビューの差は、前月の月全体ではなく、前月の同じ営業日までとの差に直しました。無効にしたセラピストの過去の実績も、部門の合計に入るようにしました。02・15・16 の定義は、画面の計算(延べ人数)に合わせて直しています。患者数の目標を実人数で入れていた場合は、「目標設定」で延べ人数に直してください。</div>
+  const note = `<div class="kpi-help-note"><strong>2026年12月に変えたこと</strong>営業日から祝日を除くようにしました。月次レビューの差は、前月の月全体ではなく、前月の同じ営業日までとの差に直しました。無効にしたセラピストの過去の実績も、部門の合計に入るようにしました。前の版のデータは、新しい版で初めて開いたときに控えを残します(「設定」から書き出せます)。150日の残り日数は、数え方と150日目の日付を書き足しただけで、数は変わりません。02・15・16 の定義は、画面の計算(延べ人数)に合わせて直しています。患者数の目標を実人数で入れていた場合は、「目標設定」で延べ人数に直してください。150日の残りの日数は前の版と同じ数で、数え方と150日目の日付を書き足しました。</div>
     <div class="kpi-def-content" style="padding:12px 0;"><h4>画面の計算のしかた</h4>${calc.map(([k, v]) => `<div class="kpi-def-desc"><strong>${k}</strong>: ${v}</div>`).join('')}</div>`;
   body.innerHTML = note + KPI_DEFINITIONS.map(k => `
     <div class="kpi-def-item">
