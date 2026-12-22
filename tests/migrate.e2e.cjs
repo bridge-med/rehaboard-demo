@@ -27,11 +27,23 @@ const byHand = copy(base); // 人の手で直したファイル: 数が文字、
 const few = copy(base); // 使い始め: 1件だけ
 Object.values(few.dailyData).forEach((md) => Object.keys(md).forEach((id) => { md[id] = []; })); few.dailyData['2026-12'].tanaka = [{ date: '2026-12-01', units: 10, patients: 4, newPatients: 0, plans: 0, cancel: 0, notes: '' }];
 
+// 前の版の控えがあるか。ないときは、2つ目を置く空きが本当になく、書き出しを頼む知らせが見えていること
+// (保存できる量はブラウザで違い、WebKit では5年・12人分の2つ目が入らない)
+async function oldCopy(x, raw) {
+  const got = await x.raw('rb_state_before_update');
+  if (got === raw) return true;
+  assert.equal(got, null, '控えの中身が違う');
+  const fits = await x.page.evaluate((t) => { try { localStorage.setItem('zz_test', t + 'x'.repeat(Math.ceil(t.length / 4) + 1000)); return true; } catch (e) { return false; } finally { localStorage.removeItem('zz_test'); } }, raw);
+  assert(!fits, '空きがあるのに、前の版の控えがない');
+  assert(await x.page.isVisible('#notices button:has-text("書き出す")'), '控えも、書き出しを頼む知らせもない');
+  assert.match(await x.notices(), /新しい版で保存する前に、書き出しておいてください/);
+  return false;
+}
 const trip = (state) => async () => {
   const o = copy(state), raw = JSON.stringify(o), id = o.PTS.find((p) => p.active).id, before = rows(o);
   const x = await open({ state: raw });
   assert.equal(await x.raw(), raw, '開いただけで保存データが変わった');
-  assert.equal(await x.raw('rb_state_before_update'), raw, '前の版の控えがない');
+  const kept = await oldCopy(x, raw);
   // 画面の部門の合計 = 保存データの足し算(どの月も)
   const sums = await x.page.evaluate(() => MONTHS.map((m) => [m.key, monthCtx(m.key).sum.units]));
   for (const [k, v] of sums) { const want = Object.values(o.dailyData[k] || {}).flat().reduce((t, e) => t + (Number(e.units) || 0), 0); assert.equal(v, want, `${k} の合計`); }
@@ -56,9 +68,9 @@ const trip = (state) => async () => {
   const c = await x.stored();
   assert.deepEqual(rows(c), rows(b));
   assert.deepEqual([c.patients.length, c.PTS.map((p) => [p.id, p.name, p.active])], [o.patients.length, o.PTS.map((p) => [p.id, p.name, p.active])]);
-  assert.equal(await x.raw('rb_state_before_update'), raw, '最初の控えが変わった');
+  if (kept) assert.equal(await x.raw('rb_state_before_update'), raw, '最初の控えが変わった');
   assert.deepEqual(x.S.errors, []);
-  console.log(`  ${before.length}件 → 新で+1 → 旧で+1 → 新 ${rows(c).length}件`);
+  console.log(`  ${before.length}件 → 新で+1 → 旧で+1 → 新 ${rows(c).length}件${kept ? '' : '(空きがなく、控えの代わりに書き出しを頼んだ)'}`);
   await x.close();
 };
 const doImport = async (x, file, ver) => {
@@ -75,6 +87,15 @@ run({
   '往復 項目の欠けた記録': trip(holes),
   '往復 手で直した値・長文・記号': trip(byHand),
   '往復 大量(5年・12人)': trip(large()),
+  '大量のデータで2つ目を置けないブラウザでは、書き出しを頼み、書き出した中身は前の版と同じ': async () => {
+    const o = large(), raw = JSON.stringify(o); // 全体で、今のデータの1.2倍まで
+    const x = await open({ state: raw, init: `const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { let t = 0; for (let i = 0; i < this.length; i++) { const q = this.key(i); if (q !== k) t += this.getItem(q).length; } if (t + String(v).length > ${Math.round(raw.length * 1.2)}) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); };` });
+    assert.equal(await oldCopy(x, raw), false);
+    const [d] = await Promise.all([x.page.waitForEvent('download'), x.page.click('#notices button:has-text("書き出す")')]);
+    assert.deepEqual(rows(JSON.parse(fs.readFileSync(await d.path(), 'utf8'))), rows(o));
+    assert.equal(await x.raw(), raw);
+    await x.close();
+  },
   '書き出しと読み込み 旧→新→旧': async () => {
     const want = rows(base);
     let x = await open({ state: V1, ver: 'old' }); const f1 = await exported(x);

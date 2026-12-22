@@ -172,9 +172,14 @@ run({
     const long = '前日の確認の連絡を担当者まかせにしていて、週の後半に連絡の漏れが出ている。';
     const ids = ['reviewGood', 'reviewBlock1', 'reviewBlockNum1', 'reviewBlockReason1', 'reviewBlock2', 'reviewBlockReason2', 'reviewBlock3', 'reviewAction', 'reviewActionOwner', 'reviewActionMetric', 'reviewConsult'];
     for (const [i, id] of ids.entries()) await x.page.fill('#' + id, i % 3 ? long.slice(0, 22) : long);
-    await x.page.evaluate(() => { generateDirectorReport(); printDirectorReport(); });
-    const pdf = (await x.page.pdf({ preferCSSPageSize: true })).toString('latin1');
-    assert.equal(pdf.match(/\/Type\s*\/Page\b(?!s)/g).length, 1);
+    await x.page.evaluate(() => generateDirectorReport());
+    // 書体で字の幅が違うので、字を6%広げて折り返しが増えた状態でも確かめる
+    for (const wide of ['', '.director-report * { letter-spacing: .06em; }']) {
+      if (wide) await x.page.addStyleTag({ content: wide });
+      await x.page.evaluate(() => printDirectorReport()); // 印刷が済むと中身は片付くので、毎回ここから
+      const pdf = (await x.page.pdf({ preferCSSPageSize: true })).toString('latin1');
+      assert.equal(pdf.match(/\/Type\s*\/Page\b(?!s)/g).length, 1, wide ? '字の幅が広い書体で2枚になる' : '2枚になる');
+    }
     await x.close();
   },
   '月の最後の営業日の夕方に作る報告が、暦の月が終わった後と同じ数になる(12か月)': async () => {
@@ -228,7 +233,16 @@ run({
     };
     const fills = {
       日々: async (x) => { await x.page.fill('[data-r="0"][data-c="0"]', '999'); },
-      まとめて貼り付け: async (x) => { await x.page.evaluate(() => { const d = new DataTransfer(); d.setData('text', '999\t9\n888\t8'); document.querySelector('[data-r="0"][data-c="0"]').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); },
+      // 合成した paste イベントは、中身を渡さないブラウザがあるので、実際にコピーして貼り付ける
+      まとめて貼り付け: async (x) => {
+        await x.page.evaluate(() => { const t = document.createElement('textarea'); t.id = 'clip'; t.value = '999\t9\n888\t8'; document.body.append(t); t.focus(); t.select(); });
+        await x.page.keyboard.press('ControlOrMeta+C');
+        await x.page.evaluate(() => document.getElementById('clip').remove());
+        await x.page.focus('[data-r="0"][data-c="0"]');
+        await x.page.keyboard.press('ControlOrMeta+V');
+        await x.page.waitForFunction(() => /貼り付けました/.test(document.getElementById('sheetMsg').textContent), null, { timeout: 5000 });
+        assert.deepEqual(await x.page.evaluate(() => [[0, 0], [0, 1], [1, 0], [1, 1]].map(([r, c]) => document.querySelector(`[data-r="${r}"][data-c="${c}"]`).value)), ['999', '9', '888', '8'], '貼り付けた数が欄に入っていない');
+      },
     };
     for (const [f, fill] of Object.entries(fills)) for (const [name, move] of Object.entries(moves)) {
       const x = await open({ state: V1 });
@@ -236,7 +250,7 @@ run({
       const before = rows(await x.stored());
       await x.failWrites(0);
       await fill(x); await x.page.click('#saveSheetBtn');
-      assert.match(await x.toast(), /保存できませんでした/);
+      assert.match(await x.toast(), /保存できませんでした/, `${f}/${name}: 失敗を知らせていない。表の知らせ「${await x.page.textContent('#sheetMsg')}」`);
       await move(x);
       assert(x.S.dialogs.some((d) => /破棄して移りますか/.test(d)), `${f}/${name}: 確かめていない`);
       assert.deepEqual(rows(JSON.parse(await x.page.evaluate(() => JSON.stringify(currentState())))), before, `${f}/${name}: 画面に残った`);
