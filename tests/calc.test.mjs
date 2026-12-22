@@ -205,3 +205,31 @@ test('負の数は場所を示して断り、選べば0に直す。担当者0人
   assert.equal(yes.state.dailyData['2026-12'].tanaka[0].cancel, 0);
   assert.match(C.readBackup(JSON.stringify({ PTS: [], MONTHS: [{ key: '2026-12' }], dailyData: {} })).reason, /担当者が1人も/);
 });
+
+test('途中で終わった日は、翌日も計算に入れたまま、欠けている人数を返す', () => {
+  const md = { a: fill(APR.slice(0, 10), 70).a, b: fill(APR.slice(0, 9), 30).a }, at = (today, more = {}) => C.monthStatus('2026-04', { ...md, ...more }, cal, today, false, ['a', 'b']);
+  const st = at('2026-04-15');
+  assert.deepEqual([st.short, st.partial, st.asOf, st.n, st.workedDays], [{ date: '2026-04-14', done: 1, need: 2 }, null, '2026-04-14', 10, 10]);
+  assert.equal(at('2026-04-14').short, null); // その日のうちは partial で知らせる
+  assert.equal(at('2026-04-15', { b: [...md.b, rec('2026-04-14', 0, 0, 0, { off: true })] }).short, null);
+  // 休みの曜日の臨時の診療は、全員分を求めない
+  assert.equal(at('2026-04-20', { a: [...md.a, rec('2026-04-18', 5, 2)] }).short, null);
+  // 終わった月は、後から入った人を数えない
+  assert.equal(C.monthStatus('2026-04', { a: fill(APR, 70).a }, cal, '2026-05-01', true, ['a', 'new']).short, null);
+  assert.deepEqual(C.monthStatus('2026-04', { a: fill(APR, 70).a, b: md.b }, cal, '2026-05-01', true, ['a', 'b']).short, { date: '2026-04-30', done: 1, need: 2 });
+  // 過ぎた日を選んで見るときは、その日を前日までに戻さない
+  const past = C.monthStatus('2026-04', md, cal, '2026-04-14', false, ['a', 'b'], true);
+  assert.deepEqual([past.partial, past.asOf], [null, '2026-04-14']);
+});
+
+test('月の途中で退職した人がいても、全員休みの日は翌日も休みのまま', () => {
+  const off = (d) => rec(d, 0, 0, 0, { off: true }), d = APR[9];
+  const md = { a: [...fill(APR.slice(0, 9), 70).a, off(d)], gone: fill(APR.slice(0, 4), 30).a };
+  for (const today of [d, APR[10]]) {
+    const st = C.monthStatus('2026-04', md, cal, today, false, ['a']);
+    assert.deepEqual([st.allOff, st.missing, st.gaps], [[d], [], []], today);
+  }
+  assert.deepEqual(C.monthStatus('2026-04', md, cal, '2026-05-01', true, ['a']).allOff, [d]);
+  // 有効な人の記録がなければ、未入力のまま
+  assert.deepEqual(C.monthStatus('2026-04', md, cal, APR[10], false, ['a', 'gone']).missing, [d]);
+});
