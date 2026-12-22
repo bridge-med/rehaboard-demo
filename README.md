@@ -38,4 +38,4 @@
 | `node tests/save.e2e.cjs` | 保存の失敗、壊れたデータ、別のタブ、消去 |
 | `node tests/migrate.e2e.cjs` | 前の版との行き来で、実績が1件も変わらないこと。書き出しと復元 |
 
-ブラウザの検査には playwright が要ります。使うブラウザは環境変数 `BROWSER` で選べます(初期値は chromium。firefox と webkit では、まだ確かめていません)。`tests/fixtures/` の名前と数字は、すべて架空です。
+ブラウザの検査には playwright が要ります。使うブラウザは環境変数 `BROWSER` で選べます(初期値は chromium)。GitHub では chromium・firefox・webkit の3つで走ります。PDF の枚数は chromium だけで見ます。`tests/fixtures/` の名前と数字は、すべて架空です。
