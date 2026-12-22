@@ -177,4 +177,151 @@ run({
     assert.equal(pdf.match(/\/Type\s*\/Page\b(?!s)/g).length, 1);
     await x.close();
   },
+  '月の最後の営業日の夕方に作る報告が、暦の月が終わった後と同じ数になる(12か月)': async () => {
+    // 1日1人10単位。前月は月ごとに1日だけ多く入れて、月全体と途中までで合計が変わるようにする
+    const ids = JSON.parse(V1).PTS.filter((p) => p.active).map((p) => p.id), pad = (n) => String(n).padStart(2, '0');
+    const x0 = await open({ state: V1 });
+    const biz = await x0.page.evaluate(() => { const o = {}; for (let y = 2026, m = 1; y < 2028; m === 12 ? (y++, m = 1) : m++) { const k = `${y}-${String(m).padStart(2, '0')}`; o[k] = RBCalc.bizDates(k, { ...RBCalc.defaultCalendar(), dows: [1, 2, 3, 4, 5, 6], holidaysClosed: true }, {}); } return o; });
+    await x0.close();
+    let more = 0, less = 0;
+    for (let i = 1; i <= 12; i++) {
+      const keys = Object.keys(biz), cur = keys[i], prev = keys[i - 1], last = biz[cur].at(-1);
+      const o = JSON.parse(V1), day = (k) => Object.fromEntries(ids.map((id) => [id, biz[k].map((date, n) => ({ date, units: 10 + n, patients: 4, newPatients: 0, plans: 0, cancel: 1, notes: '' }))]));
+      o.MONTHS = [prev, cur].map((k) => ({ key: k, label: `${+k.slice(0, 4)}年${+k.slice(5)}月`, year: +k.slice(0, 4), month: +k.slice(5), bizDays: 0 }));
+      o.dailyData = { [prev]: day(prev), [cur]: day(cur) };
+      o.deptTargets = Object.fromEntries([prev, cur].map((k) => [k, { units: 1000, patients: 0, newPt: 0, plans: 0 }]));
+      o.ptTargets = {}; o.ptDetailTargets = {}; o.reviews = {};
+      o.calendar = { dows: [1, 2, 3, 4, 5, 6], holidaysClosed: true, closed: [], open: [], confirmed: true };
+      const sum = (k) => ids.length * biz[k].reduce((a, _, n) => a + 10 + n, 0), diff = sum(cur) - sum(prev), want = (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff).toLocaleString('ja-JP');
+      const make = async (now) => {
+        const x = await open({ state: JSON.stringify(o), now });
+        const html = await x.page.evaluate((k) => { setMonth(MONTHS.findIndex((m) => m.key === k)); navigate('monthly-review'); generateDirectorReport(); return document.querySelector('.director-report').innerText.replace(/作成日.*/, ''); }, cur);
+        await x.close(); return html;
+      };
+      const eve = await make(`${last}T18:30:00+09:00`), [y, m] = cur.split('-').map(Number);
+      const after = await make(`${m === 12 ? y + 1 : y}-${pad(m === 12 ? 1 : m + 1)}-05T09:00:00+09:00`);
+      assert(eve.includes(`前月の月全体と比べて ${want}単位`), `${cur}: ${want} が出ない\n${eve.slice(0, 300)}`);
+      assert.doesNotMatch(eve, /月の途中|算出不可|算出していません|見込み/, cur);
+      assert.equal(eve, after, `${cur}: 翌月に作ると変わる`);
+      if (biz[cur].length > biz[prev].length) more++; if (biz[cur].length < biz[prev].length) less++;
+    }
+    assert(more && less, '営業日が増える月と減る月の両方を通っていない');
+  },
+  '最後の営業日の入力がそろう前と、残りがある日は、月の途中のまま': async () => {
+    const o = JSON.parse(V1); o.calendar = { dows: [1, 2, 3, 4, 5], holidaysClosed: true, closed: ['2026-12-29', '2026-12-30', '2026-12-31'], open: [], confirmed: true };
+    const x = await open({ state: JSON.stringify(o), now: '2026-12-28T18:00:00+09:00' });
+    const state = () => x.page.evaluate(() => { const s = statusOf('2026-12'); return [s.closed, s.remaining > 0]; });
+    assert.deepEqual(await state(), [false, true]);
+    await x.page.evaluate(() => { navigate('data-input'); pickSheetDate('2026-12-28'); });
+    await x.page.fill('[data-r="0"][data-c="0"]', '9'); await x.page.click('#saveSheetBtn');
+    assert.deepEqual(await state(), [false, true], '1人だけの入力で終わった月になった');
+    await x.page.fill('[data-r="1"][data-c="0"]', '9'); await x.page.click('#saveSheetBtn');
+    assert.deepEqual(await state(), [true, false]);
+    await x.close();
+  },
+  '破棄して移ると、保存できなかった1日分が画面にも残らず、後から保存されない': async () => {
+    const moves = {
+      別の画面: (x) => x.page.evaluate(() => navigate('dashboard')),
+      別の日: (x) => x.page.evaluate(() => pickSheetDate('2026-12-22')),
+      別の月: (x) => x.page.evaluate(() => setMonth(MONTHS.findIndex((m) => m.key === '2026-11'))),
+      休診日にする: (x) => x.page.evaluate(() => toggleClosedDay()),
+    };
+    const fills = {
+      日々: async (x) => { await x.page.fill('[data-r="0"][data-c="0"]', '999'); },
+      まとめて貼り付け: async (x) => { await x.page.evaluate(() => { const d = new DataTransfer(); d.setData('text', '999\t9\n888\t8'); document.querySelector('[data-r="0"][data-c="0"]').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); },
+    };
+    for (const [f, fill] of Object.entries(fills)) for (const [name, move] of Object.entries(moves)) {
+      const x = await open({ state: V1 });
+      await x.page.evaluate(() => { saveState(); navigate('data-input'); pickSheetDate('2026-12-21'); });
+      const before = rows(await x.stored());
+      await x.failWrites(0);
+      await fill(x); await x.page.click('#saveSheetBtn');
+      assert.match(await x.toast(), /保存できませんでした/);
+      await move(x);
+      assert(x.S.dialogs.some((d) => /破棄して移りますか/.test(d)), `${f}/${name}: 確かめていない`);
+      assert.deepEqual(rows(JSON.parse(await x.page.evaluate(() => JSON.stringify(currentState())))), before, `${f}/${name}: 画面に残った`);
+      await x.healWrites();
+      await x.page.evaluate(() => togglePt(1));
+      assert.deepEqual(rows(await x.stored()), before, `${f}/${name}: 後から保存された`);
+      await x.close();
+    }
+  },
+  '保存できなかった変更は、どの操作でも、破棄すると最後に保存できた内容に戻る': async () => {
+    const all = { ...ACTS, 患者の編集: (x) => x.page.evaluate(() => { navigate('patients'); editPatient(patients[0].id); document.getElementById('pmCategory').value = '変えた'; savePatientFromModal(); }), 施設名: (x) => x.page.evaluate(() => { const f = document.getElementById('facilityName'); f.value = '別の名前'; f.onchange(); }) };
+    delete all.見本を残す; delete all.案内を閉じる; // 記録の内容を変えない
+    for (const [name, act] of Object.entries(all)) {
+      const x = await open({ state: V1 });
+      await x.page.evaluate(() => { confirmCalendar(); });
+      const before = await x.raw();
+      await x.failWrites(0);
+      await act(x);
+      if (name !== '営業日の確認') assert.notEqual(await x.page.evaluate(() => JSON.stringify(currentState())), before, `${name}: 変わっていない(検査が効いていない)`);
+      await x.page.click('#notices button:has-text("保存できていない変更を破棄する")');
+      assert.equal(await x.page.evaluate(() => JSON.stringify(currentState())), before, `${name}: 画面が戻っていない`);
+      assert.doesNotMatch(await x.notices(), /いまの内容を保存できていません/, name);
+      await x.healWrites();
+      await x.page.evaluate(() => saveState());
+      assert.equal(await x.raw(), before, `${name}: 後から保存された`);
+      assert.deepEqual(x.S.errors, []);
+      await x.close();
+    }
+  },
+  '1日分を破棄しても、ほかの保存待ちの変更は消えない': async () => {
+    const x = await open({ state: V1 });
+    await x.page.evaluate(() => saveState());
+    await x.failWrites(0);
+    await ACTS.患者の登録(x);
+    const n = await x.page.evaluate(() => patients.length);
+    await sheet(x, 999);
+    await x.page.evaluate(() => navigate('dashboard'));
+    assert.match(await x.notices(), /保存できていません/);
+    await x.healWrites();
+    await x.page.click('#notices >> text=もう一度保存する');
+    const s = await x.stored();
+    assert.equal(s.patients.length, n);
+    assert(!rows(s).some((r) => r.includes('|999|')));
+    await x.close();
+  },
+  '復元の直前の控えが、これからの入力の空きを使い切らない。設定から消せる': async () => {
+    // 全体の上限を決めて、残りが「今のデータ+400字」の状態を作る
+    const cap = (n) => `const o = Storage.prototype.setItem; window.__cap = ${n}; Storage.prototype.setItem = function (k, v) { let t = 0; for (let i = 0; i < this.length; i++) { const q = this.key(i); if (q !== k) t += this.getItem(q).length; } if (t + String(v).length > window.__cap) throw new DOMException('full', 'QuotaExceededError'); return o.call(this, k, v); };`;
+    const x = await open({ state: V1, init: cap(1e9) });
+    await x.page.evaluate(() => { saveState(); Object.keys(localStorage).filter((k) => k.startsWith('rb_state_before_update')).forEach((k) => localStorage.removeItem(k)); });
+    fs.mkdirSync(path.join(require('os').tmpdir(), 'rb-e2e'), { recursive: true });
+    const file = path.join(require('os').tmpdir(), 'rb-e2e', 'import.json'); fs.writeFileSync(file, await x.raw());
+    await x.page.evaluate(() => { let t = 0; for (const k of Object.keys(localStorage)) t += localStorage.getItem(k).length; window.__cap = t + localStorage.getItem('rb_state_v1').length + 400; });
+    await pickFile(x, file);
+    const [d] = await Promise.all([x.page.waitForEvent('download', { timeout: 5000 }), x.page.click('#importOk')]);
+    assert.equal(rows(JSON.parse(fs.readFileSync(await d.path(), 'utf8'))).length, rows(await x.stored()).length);
+    assert.equal(await x.raw('rb_state_before_import'), null);
+    assert.match(await x.toast(), /書き出したファイルにあります/);
+    await x.page.evaluate(() => { navigate('data-input'); });
+    for (const day of ['2026-12-21', '2026-12-22', '2026-12-18']) { await x.page.evaluate((v) => pickSheetDate(v), day); await x.page.fill('[data-r="0"][data-c="0"]', '6'); await x.page.click('#saveSheetBtn'); assert.match(await x.toast(), /保存しました/, day); }
+    // 空きがあれば控えを置き、一覧から消せる。消すと、保存できていなかった変更も入る
+    await x.page.evaluate(() => { window.__cap = 1e9; });
+    await pickFile(x, file); await x.page.click('#importOk');
+    assert.match(await x.page.innerText('#copyList'), /復元の直前のデータの控え/);
+    await x.page.evaluate(() => { let t = 0; for (const k of Object.keys(localStorage)) t += localStorage.getItem(k).length; window.__cap = t; });
+    await sheet(x, 4567);
+    assert.match(await x.notices(), /控えを消すと、空きができます/);
+    await x.page.evaluate(() => { sheetDirty = false; navigate('settings'); });
+    await x.page.click('#copyList button:has-text("消す")');
+    assert.equal(await x.raw('rb_state_before_import'), null);
+    assert(rows(await x.stored()).some((r) => r.includes('|4567|')));
+    await x.close();
+  },
+  '患者の登録は起算日が空で始まり、空なら残りの日数を出さない。登録済みの患者は変えない': async () => {
+    const x = await open({ state: V1 });
+    const was = JSON.parse(V1).patients;
+    await x.page.evaluate(() => { navigate('patients'); addPatientDialog(); });
+    assert.equal(await x.page.inputValue('#pmStartDate'), '');
+    assert.match(await x.page.innerText('#pmStartHint'), /発症、手術若しくは急性増悪又は最初に診断された日/);
+    await x.page.fill('#pmId', 'P-空'); await x.page.evaluate(() => savePatientFromModal());
+    assert.match(await x.toast(), /起算日が空なので、残りの日数は出しません/);
+    const row = await x.page.innerText('tr[data-pid="P-空"]');
+    assert.match(row, /起算日が空/); assert.doesNotMatch(row, /150日目は/);
+    assert.match(await x.page.innerText('#patientNoStart'), /1人は起算日が空/);
+    assert.deepEqual((await x.stored()).patients.slice(0, was.length), was);
+    await x.close();
+  },
 });
