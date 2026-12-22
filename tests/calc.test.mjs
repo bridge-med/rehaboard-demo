@@ -93,8 +93,9 @@ test('旧版の保存データと書き出し(rb-v3.0)を、件数も中身も�
     assert.equal(r.ok, true, r.reason);
     assert.deepEqual(r.state, old);
     assert.equal(r.state.calendar, undefined);
-    // 11月は土曜の実績が2日ある。土曜も診療日とみなす
-    assert.deepEqual(C.inferCalendar(old.dailyData).dows, [1, 2, 3, 4, 5, 6]);
+    // 11月は土曜の実績が2日だけある。臨時とみて、土曜を診療日にはしない(実績のある日は営業日に数える)
+    assert.deepEqual(C.inferCalendar(old.dailyData).dows, [1, 2, 3, 4, 5]);
+    assert.ok(C.bizDates('2026-11', C.inferCalendar(old.dailyData), old.dailyData['2026-11']).includes('2026-11-07'));
     assert.equal(C.sumMonth(old.dailyData['2026-12']).units, old.dailyData['2026-12'].tanaka.length * 17 + old.dailyData['2026-12'].sato.length * 15);
   }
 });
@@ -109,4 +110,98 @@ test('壊れた JSON・別アプリの JSON・途中が壊れたデータは、�
   assert.match(broke((s) => { s.PTS = [1]; }).reason, /名簿/);
   assert.match(broke((s) => { s.MONTHS = []; }).reason, /月の一覧/);
   assert.equal(broke((s) => { delete s.patients; delete s.reviews; }).ok, true); // 担当患者・レビューができる前の書き出し
+});
+
+const APR = C.bizDates('2026-04', cal, {});
+
+test('先の日の「休み」は、見込み・前月比較・抜けに影響しない', () => {
+  const md = fill(APR.slice(0, 10), 70), prevMd = fill(C.bizDates('2026-03', cal, {}), 65);
+  const prev = C.monthStatus('2026-03', prevMd, cal, '2026-04-14', true);
+  const st0 = C.monthStatus('2026-04', md, cal, '2026-04-14', false);
+  const off = { a: md.a, b: [...md.a.map((e) => ({ ...e })), rec('2026-04-24', 0, 0, 0, { off: true })] };
+  const st = C.monthStatus('2026-04', off, cal, '2026-04-14', false, ['a', 'b']);
+  for (const k of ['asOf', 'n', 'enteredDays', 'workedDays', 'remaining', 'total']) assert.equal(st[k], st0[k], k);
+  assert.deepEqual([st.gaps, st.missing, st.partial, st.future], [[], [], null, []]);
+  assert.equal(C.samePoint(st, prev, prevMd).values.units, 650);
+  // 先の日付に数字を入れたときも、来るまでは数えず、日付を返す
+  const ahead = { a: [...md.a, rec('2026-04-24', 12, 4)] }, s2 = C.monthStatus('2026-04', ahead, cal, '2026-04-14', false);
+  assert.deepEqual([s2.asOf, s2.n, s2.future, C.sumMonth(ahead, s2.upto).units], ['2026-04-14', 10, ['2026-04-24'], 700]);
+});
+
+test('全員「休み」の日は営業日に数えず、平均を下げない。0単位の日も平均の分母に入れない', () => {
+  const md = { a: fill(APR.slice(0, 9), 70).a, b: fill(APR.slice(0, 9), 30).a };
+  for (const id of ['a', 'b']) md[id] = [...md[id], rec('2026-04-14', 0, 0, 0, { off: true })];
+  const st = C.monthStatus('2026-04', md, cal, '2026-04-14', false, ['a', 'b']);
+  assert.deepEqual([st.allOff, st.asOf, st.n, st.total, st.gaps, st.missing], [['2026-04-14'], '2026-04-13', 9, 20, [], []]);
+  assert.equal(C.forecast(st, 900).avg, 100);
+  assert.equal(C.forecast(st, 900).value, 2000);
+  const zero = { a: [...fill(APR.slice(0, 9), 70).a, rec('2026-04-14', 0, 0, 2)] }, z = C.monthStatus('2026-04', zero, cal, '2026-04-14', false, ['a']);
+  assert.deepEqual([z.n, z.enteredDays, z.workedDays, C.forecast(z, 630).avg], [10, 10, 9, 70]);
+  // 過ぎた日に1人だけ休みの印があり、ほかの人が未入力なら、抜けのまま
+  const one = { a: [...fill(APR.slice(0, 5), 70).a, rec(APR[5], 0, 0, 0, { off: true })], b: fill(APR.slice(0, 5), 30).a };
+  assert.deepEqual(C.monthStatus('2026-04', one, cal, APR[6], false, ['a', 'b']).missing, [APR[5]]);
+  assert.equal(C.forecast({ ...st, workedDays: 0 }, 0).ok, false);
+});
+
+test('今日の入力は、全員分そろうまで前日までで数える', () => {
+  const md = { a: fill(APR.slice(0, 10), 70).a, b: fill(APR.slice(0, 9), 30).a }, st = C.monthStatus('2026-04', md, cal, '2026-04-14', false, ['a', 'b']);
+  assert.deepEqual([st.partial, st.asOf, st.n, C.sumMonth(md, st.upto).units], [{ date: '2026-04-14', done: 1, need: 2 }, '2026-04-13', 9, 900]);
+  md.b.push(rec('2026-04-14', 0, 0, 0, { off: true }));
+  const all = C.monthStatus('2026-04', md, cal, '2026-04-14', false, ['a', 'b']);
+  assert.deepEqual([all.partial, all.asOf, C.sumMonth(md, all.upto).units], [null, '2026-04-14', 970]);
+  assert.equal(C.monthStatus('2026-04', { a: [rec('2026-04-01', 5)] }, cal, '2026-04-01', false, ['a', 'b']).asOf, null);
+});
+
+test('診療の曜日: 記録のある週の半分以上に実績がある曜日。平日も同じ', () => {
+  const days = [...C.bizDates('2026-10', cal, {}), ...C.bizDates('2026-11', cal, {})], by = (ds) => ({ x: { a: ds.map((d) => rec(d, 10, 3)) } });
+  assert.deepEqual(C.inferCalendar(by(days)).dows, [1, 2, 3, 4, 5]);
+  assert.deepEqual(C.inferCalendar(by([...days, '2026-11-07', '2026-11-14'])).dows, [1, 2, 3, 4, 5]);
+  assert.deepEqual(C.inferCalendar(by(days.filter((d) => C.dowOf(d) !== 4))).dows, [1, 2, 3, 5]);
+  const sats = ['03', '10', '17', '24', '31'].map((d) => `2026-10-${d}`).concat(['07', '14', '21', '28'].map((d) => `2026-11-${d}`));
+  assert.deepEqual(C.inferCalendar(by([...days, ...sats])).dows, [1, 2, 3, 4, 5, 6]);
+  const sat = C.weekdayEvidence(by([...days, '2026-11-07', '2026-11-14']))[6];
+  assert.deepEqual([sat.label, sat.worked, sat.weeks], ['土', 2, 9]);
+  assert.deepEqual(C.inferCalendar(by(['2026-12-01'])).dows, [1, 2, 3, 4, 5]); // 日が浅ければ推し量らない
+  assert.deepEqual(C.inferCalendar({}).dows, [1, 2, 3, 4, 5]);
+});
+
+test('見本の数字: 値が全部同じ日だけを、5日以上そろったときに外す', () => {
+  const list = APR.slice(0, 8).map((d, i) => rec(d, 10 + i, 4)), keys = new Set(list.map((e) => C.sampleKey('a', e)));
+  const edited = list.map((e, i) => (i ? e : { ...e, units: 99 }));
+  assert.equal(C.sampleEntries('a', edited, keys).length, 7);
+  assert.deepEqual(C.dropSamples({ a: edited, b: list }, keys, ['a']), { a: [edited[0]], b: list });
+  assert.equal(C.sampleEntries('a', [list[0], rec(APR[1], 50, 9)], keys).length, 0); // 偶然1日だけ同じ
+  assert.equal(C.sampleEntries('b', list, keys).length, 0);
+});
+
+test('無効にした担当者の実績で、合計が変わる月だけを返す', () => {
+  const old = JSON.parse(read('./fixtures/state-v1.json')), act = old.PTS.filter((p) => p.active).map((p) => p.id);
+  const months = Object.keys(old.dailyData).map((ym) => ({ ym, md: old.dailyData[ym] })), rows = C.totalsChanged(months, act);
+  const suzuki = C.sumEntries(old.dailyData['2026-11'].suzuki).units;
+  assert.ok(suzuki > 0);
+  assert.deepEqual(rows.map((r) => [r.ym, r.after.units - r.before.units]), [['2026-11', suzuki]]);
+  assert.deepEqual(C.totalsChanged(months, old.PTS.map((p) => p.id)), []);
+});
+
+test('読み込む値の型をそろえる。月の表示名は作り直し、数の欄の文字は通さない', () => {
+  const s = JSON.parse(read('./fixtures/export-v3.0.json')), x = '<img src=x onerror=alert(1)>', ym = '2026-12';
+  s.MONTHS.at(-1).label = x; s.deptTargets[ym].cancelRate = x; s.deptTargets[ym].units = x; s.ptDetailTargets[ym].tanaka.capacity = x;
+  s.PTS[0].active = x; s.patients[0].freq = { a: 1 }; s.reviews[ym] = null; s.reviews['2026-11'] = { good: 1, blocks: 'x', action: [x] };
+  const r = C.readBackup(JSON.stringify(s));
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.state.MONTHS.at(-1).label, '2026年12月');
+  assert.deepEqual([r.state.deptTargets[ym].cancelRate, r.state.deptTargets[ym].units, r.state.ptDetailTargets[ym].tanaka.capacity, r.state.PTS[0].active, ym in r.state.reviews], [undefined, 0, undefined, true, false]);
+  assert.deepEqual(r.state.reviews['2026-11'], { good: '1', blocks: [], action: {} });
+  assert.ok(!JSON.stringify([r.state.MONTHS, r.state.deptTargets, r.state.ptTargets, r.state.ptDetailTargets]).includes('<'));
+});
+
+test('負の数は場所を示して断り、選べば0に直す。担当者0人は断る', () => {
+  const s = JSON.parse(read('./fixtures/export-v3.0.json')), e = s.dailyData['2026-12'].tanaka[0];
+  e.cancel = -1;
+  const t = JSON.stringify(s), no = C.readBackup(t), yes = C.readBackup(t, true);
+  assert.equal(no.ok, false);
+  assert.deepEqual(no.negatives, [{ date: e.date, name: s.PTS[0].name, field: 'cancel', value: -1 }]);
+  assert.equal(yes.ok, true);
+  assert.equal(yes.state.dailyData['2026-12'].tanaka[0].cancel, 0);
+  assert.match(C.readBackup(JSON.stringify({ PTS: [], MONTHS: [{ key: '2026-12' }], dailyData: {} })).reason, /担当者が1人も/);
 });
