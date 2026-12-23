@@ -421,11 +421,24 @@ run({
     Object.values(o.dailyData).forEach((md) => Object.values(md).forEach((l) => l.forEach((e) => { e.units = (e.units || 0) * 20; e.patients = (e.patients || 0) * 20; })));
     const x = await open({ state: JSON.stringify(o), vp: { width: 280, height: 844 } });
     assert.match(await x.page.innerText('#notices'), /\d,\d{3} → /, '前と今の数の表が出ていない');
-    for (const g of ['dashboard', 'data-input', 'pt-list', 'patients', 'briefing', 'monthly-review', 'targets', 'settings']) {
-      await x.page.evaluate((v) => navigate(v), g);
-      assert(await x.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `280 ${g}: 横にはみ出した`);
-      const out = await x.page.evaluate(() => [...document.querySelectorAll('.notice')].flatMap((n) => { const r = n.getBoundingClientRect().right; return [...n.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r + 0.5).map((e) => e.tagName); }));
-      assert.deepEqual(out, [], `280 ${g}: 案内の枠からはみ出した`);
+    const look = async (how, boxes) => {
+      for (const g of ['dashboard', 'data-input', 'pt-list', 'patients', 'briefing', 'monthly-review', 'targets', 'settings']) {
+        await x.page.evaluate((v) => navigate(v), g);
+        assert(await x.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${how} ${g}: 横にはみ出した`);
+        // 横に送れる表の中は、枠より広くてよい
+        const out = await x.page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((n) => n.getClientRects().length).flatMap((n) => {
+          const r = n.getBoundingClientRect().right, scrolls = (e) => { for (let p = e.parentElement; p && p !== n; p = p.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(p).overflowX)) return true; return false; };
+          return [...n.querySelectorAll('*')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > r + 0.5 && !scrolls(e)).map((e) => `${e.tagName} ${e.textContent.trim().slice(0, 20)}`);
+        }), boxes);
+        assert.deepEqual(out, [], `${how} ${g}: 枠からはみ出した`);
+      }
+    };
+    await look('280', '.notice');
+    // 書体の幅は端末で違い、WebKit では同じ画面が 280px を超えた。手元の Chromium でも気づけるよう、字間を1割広げてもう一度見る
+    if ((process.env.BROWSER || 'chromium') === 'chromium') {
+      await x.page.addStyleTag({ content: '* { letter-spacing: .1em !important; }' });
+      await look('280(字の幅が広い書体)', '.notice, .card');
+      await x.page.setViewportSize({ width: 320, height: 844 }); await look('320(字の幅が広い書体)', '.notice, .card');
     }
     await x.close();
   },

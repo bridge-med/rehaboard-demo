@@ -152,7 +152,8 @@ details.data > summary { cursor: pointer; font-size: 13px; color: var(--sumi-2);
 @media (max-width: 640px) {
   .stack thead { display: none; }
   .stack, .stack tbody { display: block; }
-  .stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  /* 2列に並ばない幅では1列にする。数字の幅は端末の書体で変わるので、ちょうどの幅で2列に詰めない */
+  .stack tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 0 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .stack tbody th { grid-column: 1 / -1; border: 0; padding: 0 0 2px; }
   .stack td { display: flex; justify-content: space-between; gap: 8px; border: 0; padding: 1px 0; }
   .stack td::before { content: attr(data-l); color: var(--sumi-3); font-size: 12.5px; white-space: nowrap; }
@@ -206,9 +207,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--sumi); outl
   .sheet, .sheet tbody { display: block; }
   .sheet tr { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .sheet td { border: 0; padding: 0; align-self: end; line-height: 1.4; }
-  .sheet td.who { grid-column: 1 / 5; align-self: center; }
-  .sheet td.offc { grid-column: 5; grid-row: 1; text-align: right; }
-  .off-check span { display: inline; }
+  .sheet td.who { grid-column: 1 / 4; align-self: center; }
+  .sheet td.offc { grid-column: 4 / 6; grid-row: 1; text-align: right; }
+  .off-check span { display: inline; white-space: nowrap; }
   .sheet td[data-l]::before { content: attr(data-l); display: block; font-size: 12px; color: var(--sumi-3); }
   .sheet td.notec { grid-column: 1 / -1; }
   .sheet .num { width: auto; min-width: 0; }
@@ -300,9 +301,13 @@ dialog .row { justify-content: flex-end; margin-top: 18px; }
   .overlay.show { display: block; }
   .main { margin-left: 0; padding: 18px 16px 40px; }
   .month-selector button, .month-selector select, .filter-select { height: 44px; }
-  .month-selector button { width: 44px; }
+  .month-selector { max-width: 100%; }
+  .month-selector button { width: 44px; flex: none; }
+  .month-selector select { min-width: 0; }
   .btn-sm, .seg button { min-height: 44px; }
   .btn-sm { white-space: nowrap; }
+  #calActions { min-width: 0; }
+  #calActions .btn { white-space: normal; }
   details.data > summary { min-height: 44px; padding-top: 11px; }
 }
 @media (max-width: 1100px) { .head { grid-template-columns: 1fr; } }
