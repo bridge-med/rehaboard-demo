@@ -82,7 +82,7 @@ a { color: var(--shu-deep); }
 .notice { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; background: var(--taisha-wash); border: 1px solid var(--taisha-line); border-radius: 4px; padding: 10px 16px; margin-bottom: 12px; font-size: 13px; }
 .notice p { flex: 1 1 320px; }
 .notice .btn { background: var(--white); }
-.notice-body { flex: 1 1 320px; }
+.notice-body { flex: 1 1 320px; min-width: 0; }
 .notice-body .data-table { max-width: 420px; }
 .notice input[type=date], .closed-range input[type=date] { width: auto; min-width: 0; min-height: 44px; padding: 6px 10px; border: 1px solid var(--sumi-4); border-radius: 4px; background: var(--white); }
 .closed-range { margin: 14px 0 10px; }
@@ -308,6 +308,9 @@ dialog .row { justify-content: flex-end; margin-top: 18px; }
 @media (max-width: 1100px) { .head { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .card { padding: 16px; }
+  /* 書体の幅は端末で違う。案内の中の表は、余白を詰めて、枠からはみ出す前に折り返す */
+  .notice-body .data-table th, .notice-body .data-table td { padding: 8px 5px; }
+  .notice-body .data-table .n { white-space: normal; word-break: keep-all; }
   .form-grid, .form-grid.form-grid-2 { grid-template-columns: 1fr; }
   .facts > div { grid-template-columns: 1fr; }
   .head-num b { font-size: 42px; }
@@ -853,7 +856,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:12px;">
       <span class="card-title" style="margin-bottom:0;">担当患者一覧</span>
-      <div style="display:flex;gap:8px;align-items:center;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <select class="filter-select" id="patientFilterPt" onchange="renderPatients()" aria-label="担当者で絞り込み"></select>
         <select class="filter-select" id="patientFilterStatus" onchange="renderPatients()" aria-label="状態で絞り込み">
           <option value="">全状態</option>
@@ -1056,7 +1059,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
     <h3 class="card-title">ライセンス情報</h3>
     <p class="sub">フル機能版で使っています。データは、このブラウザの中(LocalStorage)にだけ保存されています。</p>
     <p class="sub">別のブラウザや端末へ移すときは、まず上の「JSON エクスポート」で書き出します。移った先では、note の記事の専用リンクから開き、初期設定の最初の画面にある「書き出したファイルから始める」で読み込みます。専用リンクから開かないとデモ版になり、読み込めません。</p>
-    <p class="sub">履歴の消去や、Safari でしばらく開かなかったときなどに、このサイトのデータが消えると、入力したデータも消えてデモ版に戻ります。そのときも専用リンクから開き直し、書き出したファイルを読み込みます。書き出していない分は戻せません。</p>
+    <p class="sub">ブラウザの履歴やサイトのデータを消すと、入力したデータも消えて、デモ版に戻ります。iPhone・iPad・Mac の Safari では、7日ほど開かないと、記録が自動で消えることがあります。間が空くときは、控えを書き出しておいてください。消えたときは専用リンクから開き直し、書き出したファイルを読み込みます。書き出していない分は戻せません。</p>
   </section>
 </div>
 </main>
@@ -1085,7 +1088,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 <div class="patient-modal-overlay" id="patientModalOverlay" onclick="if(pressedOn===this&&event.target===this)closePatientModal()">
   <div class="patient-modal" role="dialog" aria-modal="true" aria-labelledby="patientModalTitle">
     <div class="patient-modal-header">
-      <h2 id="patientModalTitle">患者登録</h2>
+      <h2 id="patientModalTitle" tabindex="-1">患者登録</h2>
       <button class="patient-modal-close" onclick="closePatientModal()" aria-label="閉じる">×</button>
     </div>
     <div class="patient-modal-body">
@@ -1194,6 +1197,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
       <div class="wizard-step-panel" id="wizard-step-2" style="display:none;">
         <h3>2. セラピストの名簿</h3>
         <p>担当者の名前か略称を入れてください。入っている名前は見本です。書き換えるか、いらない欄は空にしてください。担当者名や患者 ID に実名を使うかは、施設の個人情報保護の規程に従って決めてください。人数は後から「設定」で増やせます。</p>
+        <p class="sheet-msg err" id="wizPtMsg" role="alert"></p>
         <div id="wizPtList"></div>
       </div>
 
@@ -1215,7 +1219,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
           <label><input type="radio" name="wizSample" value="clear" checked> 空の状態から始める</label>
           <label><input type="radio" name="wizSample" value="keep"> サンプルを残して試す<span class="wizard-choice-sub">2026年1〜4月の架空の数字と、見本の担当患者30名です。実際の入力と混ざるので、実際の数字を入れる前に「設定」の「全データリセット」で消し、初期設定からやり直してください。</span></label>
         </div>
-        <p class="wizard-note">データは、このブラウザの中にだけ保存され、外へ送る処理はありません。パスワードはないので、同じ端末の同じブラウザを使う人は、誰でも中を見られます。次からは、このブラウザで同じアドレスを開けば続きから使えます。</p>
+        <p class="wizard-note">データは、このブラウザの中にだけ保存され、外へ送る処理はありません。パスワードはないので、同じ端末の同じブラウザを使う人は、誰でも中を見られます。次からは、このブラウザで同じアドレスを開けば続きから使えます。iPhone・iPad・Mac の Safari では、7日ほど開かないと、記録が自動で消えることがあります。間が空くときは、控えを書き出しておいてください。</p>
       </div>
     </div>
     <div class="wizard-footer">
@@ -2283,7 +2287,7 @@ function totalsNotice(rows) {
   const pair = (v) => (Array.isArray(v) ? v.map(x => nf(Number(x) || 0)) : ['—', '—']);
   const body = rows.filter(r => r && RBCalc.isDate(r.ym + '-01')).map(r => { const u = pair(r.units), p = pair(r.patients); return `<tr><th scope="row">${+r.ym.slice(0, 4)}年${+r.ym.slice(5)}月</th><td class="n">${u[0]} → <strong>${u[1]}</strong></td><td class="n">${p[0]} → <strong>${p[1]}</strong></td></tr>`; }).join('');
   return `<div class="notice-body"><p><strong>無効にした担当者の、これまでの実績を合計に入れました。</strong>前の版では、担当者を無効にすると、過去の月の合計からもその人の分が消えていました。次の月(${rows.length}か月分)で、部門の合計が変わります。以前に出した報告書の数字とは合わなくなります。</p>
-    <details class="data"${rows.length <= 3 ? ' open' : ''}><summary>月ごとの、前と今の数</summary><table class="data-table"><thead><tr><th>月</th><th class="n">単位数</th><th class="n">患者数(延べ)</th></tr></thead><tbody>${body}</tbody></table></details></div><button type="button" class="btn btn-secondary btn-sm" onclick="confirmTotals()">確かめました</button>`;
+    <details class="data"${rows.length <= 3 ? ' open' : ''}><summary>月ごとの、前と今の数</summary><table class="data-table"><thead><tr><th>月</th><th class="n">単位数</th><th class="n">患者数<wbr>(延べ)</th></tr></thead><tbody>${body}</tbody></table></details></div><button type="button" class="btn btn-secondary btn-sm" onclick="confirmTotals()">確かめました</button>`;
 }
 function confirmTotals() { setNotice('totals', null); saveState(); renderAll(); }
 function calendarNotice(page) {
@@ -3551,11 +3555,10 @@ function openPatientModal(mode, patient) {
   modalReturn = document.activeElement;
   patientFormBefore = patientFormText();
   document.getElementById('patientModalOverlay').classList.add('show');
-  // フォーカスを ID 欄(新規時) or 担当PT(編集時)へ
-  setTimeout(() => {
-    if (mode === 'edit') document.getElementById('pmPtId')?.focus();
-    else document.getElementById('pmId')?.focus();
-  }, 50);
+  // フォーカスは、開くのと同時に移す。後から移すと、その間に別の欄へ書き始めた文字が患者IDの欄に入る。
+  // 触って使う端末の新規登録では、キーボードが開いて窓を隠さないよう、題に置く
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  document.getElementById(mode === 'edit' ? 'pmPtId' : touch ? 'patientModalTitle' : 'pmId').focus();
 }
 
 function closePatientModal(done) {
@@ -3726,6 +3729,11 @@ function wizardPrev() {
 }
 
 function wizardNext() {
+  // 名前が1つもないと、名簿に残せる人がいない。見本の名前を残したまま進めない
+  const names = [...document.querySelectorAll('[data-wiz-pt]')];
+  const none = wizardStep === 2 && !names.some(i => i.value.trim());
+  document.getElementById('wizPtMsg').textContent = none ? '名前を1人以上入れてください。仮の名前でも進めます。後から「設定」で変えられます。' : '';
+  if (none) { names[0].focus(); return; }
   if (wizardStep < WIZARD_TOTAL) {
     wizardStep++;
     showWizardStep(wizardStep);
@@ -3735,7 +3743,7 @@ function wizardNext() {
 }
 
 function wizardSkip() {
-  if (!confirm('初期設定をスキップしますか?見本の数字は消え、空の状態から始まります。施設名・診療日・名簿・目標は、後で「設定」と「目標設定」で決められます。')) return;
+  if (!confirm('初期設定をスキップしますか?見本の数字は消え、空の状態から始まります。名簿には見本の名前が残るので、「設定」で書き換えてください。施設名・診療日・目標も、後で「設定」と「目標設定」で決められます。')) return;
   try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); localStorage.setItem(FIRST_STEPS_KEY, 'show'); } catch (e) {}
   emptyStart();
   saveState();

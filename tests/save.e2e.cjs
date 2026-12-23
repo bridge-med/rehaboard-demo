@@ -378,6 +378,57 @@ run({
     assert.deepEqual(x.S.errors, []);
     await x.close();
   },
+  '窓を開いた直後に別の欄へ書き始めても、文字が患者IDの欄に入らない': async () => {
+    const x = await open({ state: V1 });
+    for (const [how, id] of [['addPatientDialog()', 'pmId'], ['editPatient(window.patients[0].id)', 'pmPtId']]) {
+      await x.page.evaluate((f) => { navigate('patients'); (0, eval)(f); }, how);
+      assert.equal(await x.page.evaluate(() => document.activeElement.id), id, '開いたときの場所が違う');
+      const before = await x.page.inputValue('#pmId');
+      await x.page.focus('#pmHvMain'); await x.page.waitForTimeout(120); // 遅れてフォーカスを動かす処理があれば、この間に動く
+      await x.page.fill('#pmHvMain', ''); await x.page.focus('#pmHvMain'); await x.page.keyboard.insertText('(架空の例)右膝が痛む');
+      assert.equal(await x.page.inputValue('#pmHvMain'), '(架空の例)右膝が痛む'); assert.equal(await x.page.inputValue('#pmId'), before);
+      x.S.answer = true; await x.page.keyboard.press('Escape');
+    }
+    // 開いてから 50ms の間に触れた欄から、フォーカスを奪わない
+    await x.page.evaluate(() => { addPatientDialog(); document.getElementById('pmHvMain').focus(); });
+    await x.page.waitForTimeout(120); assert.equal(await x.page.evaluate(() => document.activeElement.id), 'pmHvMain', 'フォーカスを奪った');
+    assert.deepEqual(x.S.errors, []);
+    await x.close();
+    // 触って使う端末の新規登録では、キーボードを開かせない
+    const t = await open({ state: V1, touch: true, vp: { width: 390, height: 844 } });
+    await t.page.evaluate(() => { navigate('patients'); addPatientDialog(); });
+    if (await t.page.evaluate(() => matchMedia('(pointer: coarse)').matches)) assert.equal(await t.page.evaluate(() => document.activeElement.id), 'patientModalTitle');
+    await t.close();
+  },
+  '初期設定で名前を5つとも空にしたら、見本の名前を残したまま進まない': async () => {
+    const x = await open({ vp: { width: 390, height: 700 } });
+    await x.page.waitForSelector('#wizardOverlay.show'); await x.page.fill('#wizFacility', '架空の医院'); await x.page.click('#wizNext');
+    for (const i of await x.page.locator('[data-wiz-pt]').all()) await i.fill('');
+    await x.page.click('#wizNext');
+    assert.equal(await x.page.textContent('#wizardStepNum'), '2'); assert.match(await x.page.innerText('#wizPtMsg'), /1人以上/);
+    const seen = await x.page.locator('#wizPtMsg').boundingBox(), body = await x.page.locator('#wizardOverlay .wizard-footer').boundingBox();
+    assert(seen.y > 0 && seen.y + seen.height < body.y, '知らせが、見えている範囲にない');
+    await x.page.fill('[data-wiz-pt="2"]', '架空 三郎');
+    await x.page.click('#wizNext'); assert.equal(await x.page.textContent('#wizardStepNum'), '3'); assert.equal(await x.page.textContent('#wizPtMsg'), '');
+    await x.page.click('#wizNext'); await x.page.click('#wizNext');
+    assert.deepEqual((await x.stored()).PTS.map((p) => p.name), ['架空 三郎']);
+    await x.load('new'); assert.deepEqual(await x.page.evaluate(() => PTS.map((p) => p.name)), ['架空 三郎']);
+    assert.deepEqual(x.S.errors, []);
+    await x.close();
+  },
+  '書体の幅が違う端末でも 320px に収まるよう、280px でも、どの画面も案内の中の表も横にはみ出さない': async () => {
+    const o = JSON.parse(V1); // 大きな施設の数字にして、「12,600 → 14,600」が並ぶ形にする
+    Object.values(o.dailyData).forEach((md) => Object.values(md).forEach((l) => l.forEach((e) => { e.units = (e.units || 0) * 20; e.patients = (e.patients || 0) * 20; })));
+    const x = await open({ state: JSON.stringify(o), vp: { width: 280, height: 844 } });
+    assert.match(await x.page.innerText('#notices'), /\d,\d{3} → /, '前と今の数の表が出ていない');
+    for (const g of ['dashboard', 'data-input', 'pt-list', 'patients', 'briefing', 'monthly-review', 'targets', 'settings']) {
+      await x.page.evaluate((v) => navigate(v), g);
+      assert(await x.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `280 ${g}: 横にはみ出した`);
+      const out = await x.page.evaluate(() => [...document.querySelectorAll('.notice')].flatMap((n) => { const r = n.getBoundingClientRect().right; return [...n.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > r + 0.5).map((e) => e.tagName); }));
+      assert.deepEqual(out, [], `280 ${g}: 案内の枠からはみ出した`);
+    }
+    await x.close();
+  },
   '初期設定の画面から、書き出したファイルで始められる。復元した自分の実績を、見本と呼ばない': async () => {
     const file = path.join(require('os').tmpdir(), 'rb-e2e', 'mine.json'); fs.mkdirSync(path.dirname(file), { recursive: true });
     // 2026年4月にも実績がある、架空の施設の書き出し

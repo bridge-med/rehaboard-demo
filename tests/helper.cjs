@@ -26,7 +26,7 @@ async function stop() { await browser.close(); await new Promise((ok) => server.
 // o.state: 開く前に置く保存データ(文字列)。o.init: ページのスクリプトより先に動かす文
 async function open(o = {}) {
   ver = o.ver || 'new'; demo = !!o.demo;
-  const ctx = await browser.newContext({ timezoneId: o.tz || 'Asia/Tokyo', locale: 'ja-JP', viewport: o.vp || { width: 1280, height: 900 }, acceptDownloads: true });
+  const ctx = await browser.newContext({ timezoneId: o.tz || 'Asia/Tokyo', locale: 'ja-JP', viewport: o.vp || { width: 1280, height: 900 }, hasTouch: !!o.touch, acceptDownloads: true });
   await ctx.route((u) => !u.href.startsWith(base) && u.protocol.startsWith('http'), (r) => r.abort());
   const S = { errors: [], dialogs: [], answer: true, prompt: '', now: o.now || '2026-12-22T09:30:00+09:00' };
   const newPage = async () => {
