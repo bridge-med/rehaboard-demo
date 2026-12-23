@@ -563,7 +563,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 .handover-grid .form-group textarea,
 .handover-grid .form-group input {
   padding: 6px 9px !important;
-  font-size: 14px !important;
+  font-size: 14px;
   min-height: 44px;
 }
 .handover-grid .form-group textarea { resize: vertical; }
@@ -641,6 +641,31 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 .first-steps .fs-actions .btn { min-height: 44px; }
   #patientTable .nw { white-space: nowrap; }
   #patientTable td, #patientTable th { padding-left: 8px; padding-right: 8px; }
+  .patient-counts td:first-child { white-space: nowrap; }
+  .only-narrow { display: none; }
+  /* 狭い画面では、1人を2〜3行にまとめる。起算日・初回介入日・編集と削除は、行を押して開いた中に置く */
+  @media (max-width: 760px) {
+    .only-narrow { display: block; }
+    span.only-narrow { display: inline; }
+    #patientTable thead, #patientTable .wide { display: none; }
+    #patientTable, #patientTable tbody, #patientTable tr, #patientTable td { display: block; }
+    #patientTable tr.therapist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 11px 10px; border-bottom: 1px solid var(--border); }
+    #patientTable .therapist-row td { border: 0; padding: 0; }
+    #patientTable .therapist-row .c-left { grid-column: 2; grid-row: 1 / 3; text-align: right; }
+    #patientTable .therapist-row .c-facts { grid-column: 1 / -1; font-size: 13px; color: var(--sumi-2); }
+    .hv-act { margin-top: 12px; gap: 8px; }
+    div.hv-act.only-narrow { display: flex; }
+    .patient-counts th, .patient-counts td { padding-left: 5px; padding-right: 5px; }
+    .patient-counts thead th { white-space: normal; word-break: keep-all; }
+    .therapist-group-header .cnt { display: block; margin: 2px 0 0 24px !important; }
+  }
+  .wizard-restore { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .wizard-restore p { margin: 0 0 10px !important; }
+  .wizard-choice input[type="radio"] { accent-color: var(--sumi); }
+  /* 触って使う端末では、欄の文字を16pxにする(iPhone の Safari は、16px より小さい欄に触れると画面を拡大する) */
+  @media (pointer: coarse), (max-width: 900px) {
+    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; }
+  }
   .copy-list { list-style: none; margin: 8px 0 0; padding: 0; }
   .copy-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; }
   .copy-list span { min-width: 12em; }
@@ -814,13 +839,15 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
   <div class="card">
     <h3 class="card-title">セラピストごとの担当</h3>
     <div class="scroll-x">
-      <table class="data-table">
+      <table class="data-table patient-counts">
         <thead>
-          <tr><th>担当</th><th>担当患者数</th><th>通院中</th><th>中断</th><th>残30日以下</th><th>合計頻度(週)</th></tr>
+          <tr><th>担当</th><th class="n">患者数</th><th class="n">通院中</th><th class="n">中断</th><th class="n">残30日<wbr>以下</th><th class="n">週の<wbr>回数</th></tr>
         </thead>
         <tbody id="patientSummaryBody"></tbody>
       </table>
     </div>
+    <p class="sub" style="margin-top:8px;">「残30日以下」には、150日を過ぎた人も入ります。「週の回数」は、通院中の人の頻度の合計です。</p>
+    <p class="sub" id="patientInactive"></p>
   </div>
 
   <div class="card">
@@ -837,6 +864,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
         </select>
       </div>
     </div>
+    <p class="sub" style="margin-bottom:8px;">行を押すと、申し送りが開きます。<span class="only-narrow">編集と削除も、その中にあります。</span></p>
     <div class="scroll-x">
       <table class="data-table" id="patientTable">
         <thead>
@@ -1027,7 +1055,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
   <section class="card" id="licenseInfoCard" style="display:none;">
     <h3 class="card-title">ライセンス情報</h3>
     <p class="sub">フル機能版で使っています。データは、このブラウザの中(LocalStorage)にだけ保存されています。</p>
-    <p class="sub">別のブラウザや端末へ移すときは、まずここで「JSON エクスポート」をします。移った先では、note の記事の専用リンクから開いて、「JSON インポート」で読み込みます。専用リンクから開かないとデモ版になり、読み込めません。</p>
+    <p class="sub">別のブラウザや端末へ移すときは、まず上の「JSON エクスポート」で書き出します。移った先では、note の記事の専用リンクから開き、初期設定の最初の画面にある「書き出したファイルから始める」で読み込みます。専用リンクから開かないとデモ版になり、読み込めません。</p>
     <p class="sub">履歴の消去や、Safari でしばらく開かなかったときなどに、このサイトのデータが消えると、入力したデータも消えてデモ版に戻ります。そのときも専用リンクから開き直し、書き出したファイルを読み込みます。書き出していない分は戻せません。</p>
   </section>
 </div>
@@ -1043,7 +1071,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 </div>
 
 <!-- ==================== KPI HELP MODAL ==================== -->
-<div class="kpi-help-overlay" id="kpiHelpOverlay" onclick="if(event.target===this)closeKpiHelp()">
+<div class="kpi-help-overlay" id="kpiHelpOverlay" onclick="if(pressedOn===this&&event.target===this)closeKpiHelp()">
   <div class="kpi-help-modal" role="dialog" aria-modal="true" aria-labelledby="kpiHelpTitle">
     <div class="kpi-help-header">
       <h2 id="kpiHelpTitle">KPI 辞書(全 19 指標)</h2>
@@ -1054,7 +1082,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
 </div>
 
 <!-- ==================== PATIENT MODAL(患者登録/編集) ==================== -->
-<div class="patient-modal-overlay" id="patientModalOverlay" onclick="if(event.target===this)closePatientModal()">
+<div class="patient-modal-overlay" id="patientModalOverlay" onclick="if(pressedOn===this&&event.target===this)closePatientModal()">
   <div class="patient-modal" role="dialog" aria-modal="true" aria-labelledby="patientModalTitle">
     <div class="patient-modal-header">
       <h2 id="patientModalTitle">患者登録</h2>
@@ -1160,6 +1188,7 @@ body.mode-demo main { padding-bottom: calc(var(--demo-band-h) + 16px); }
         <div class="form-group" style="margin-top:20px;"><span style="font-size:13px;font-weight:700;">診療する曜日</span><div class="checks" id="wizDows"></div></div>
         <div class="checks"><label><input type="checkbox" id="wizHolidays" checked> 祝日は休み</label></div>
         <p style="margin:0;">月の営業日を数えるのに使います。臨時の休診日は、後から日ごとに決められます。</p>
+        <div class="wizard-restore"><p>前のブラウザや端末から続けるときは、「JSON エクスポート」で書き出したファイルを読み込みます。この設定は要りません。</p><button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">書き出したファイルから始める</button></div>
       </div>
 
       <div class="wizard-step-panel" id="wizard-step-2" style="display:none;">
@@ -1779,6 +1808,10 @@ let unsaved = false;     // 画面には入っているが、保存できてい�
 let lastRaw = null;      // このタブが最後に読んだか書いた保存データ
 let cleanText = null;    // 最後に保存できた(または開いたときの)内容。保存できなかった変更を破棄するときに戻す
 let extraState = {};     // この版が知らない項目(先の版で増えたもの)。消さずにそのまま保存し直す
+// 営業日の設定の写し。前の版は知らない項目を書き戻さないので、前の版で一度保存すると rb_state_v1 から設定が消える。ここから戻す
+const CALENDAR_KEY = 'rb_calendar';
+function keepCalendar() { try { localStorage.setItem(CALENDAR_KEY, JSON.stringify({ facility: document.getElementById('facilityName').value, calendar })); } catch (e) {} }
+function keptCalendar(facility) { try { const o = JSON.parse(localStorage.getItem(CALENDAR_KEY)); return o && o.calendar && o.facility === facility ? o.calendar : undefined; } catch (e) { return undefined; } }
 const STATE_KEYS = ['MONTHS', 'PTS', 'deptTargets', 'ptTargets', 'ptDetailTargets', 'dailyData', 'facilityName', 'patients', 'reviews', 'calendar', 'exportDate', 'version'];
 
 function currentState() {
@@ -1819,6 +1852,7 @@ function writeState() {
     const raw = JSON.stringify(currentState());
     localStorage.setItem(STORAGE_KEY, raw);
     lastRaw = cleanText = raw; saveBlock = ''; unsaved = false;
+    keepCalendar();
     if (sheetDirty && sheetStored()) sheetDirty = false; // 保存を待っていた1日分が入った
   } catch (e) { console.warn('saveState failed', e); saveBlock = 'full'; }
   if (had !== saveBlock) renderNotices();
@@ -1927,6 +1961,7 @@ function loadState() {
     if (!obj(s)) throw new Error('not an object');
     // 欠けた項目に、見本の数字や目標が残らないようにする
     emptyStart();
+    if (!s.calendar && keptCalendar(s.facilityName)) s.calendar = keptCalendar(s.facilityName);
     applyState(s);
     const lost = !Array.isArray(s.PTS) || !s.PTS.length || !Array.isArray(s.MONTHS) || !s.MONTHS.length || !Array.isArray(s.patients) || ['dailyData', 'deptTargets', 'ptTargets', 'ptDetailTargets'].some(k => !obj(s[k]));
     const size = (x) => (obj(x.dailyData) ? Object.values(x.dailyData) : []).flatMap(md => Object.values(md || {})).reduce((n, l) => n + (Array.isArray(l) ? l.length : 1), 0) + (Array.isArray(x.patients) ? x.patients.length : 0);
@@ -3101,11 +3136,12 @@ function showImport(res, fileName) {
     const range = (s) => (s.first ? `${s.first}〜${s.last}` : 'なし');
     const rows = [['施設名', escapeAttr(now.facility || '未設定'), escapeAttr(f.facility || '未設定')], ['実績の期間', range(now), range(f)], ['実績の件数', `${nf(now.entries)}件`, `${nf(f.entries)}件`], ['セラピスト', `${now.therapists}人`, `${f.therapists}人`],
       ['担当患者', `${now.patients}人`, f.patients === null ? '入っていない(今のまま残す)' : `${f.patients}人`], ['月次レビュー', `${now.reviews}か月分`, f.reviews === null ? '入っていない(今のまま残す)' : `${f.reviews}か月分`]];
-    const d = f.exportDate ? new Date(f.exportDate) : null;
+    const d = f.exportDate ? new Date(f.exportDate) : null, fresh = wizardOpen(); // 初期設定の途中なら、今あるのは見本だけ
     if (neg.length) html += `<p>負の数${neg.length}件を0に直して読み込みます。</p>${negList}`;
-    html += `<table class="data-table"><thead><tr><th></th><th>今のデータ</th><th>ファイル${d && !isNaN(d) ? `(${d.toLocaleDateString('ja-JP')} 書き出し)` : ''}</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
-      <p class="sub" style="margin-top:10px;">足し合わせではなく、入れ替えです。今のデータは控えを1回分残すので、「復元の前に戻す」で戻せます。</p>${now.last && f.last && f.last < now.last ? '<p style="margin-top:8px;"><strong>ファイルのほうが古いデータです。</strong></p>' : ''}`;
+    html += `<table class="data-table"><thead><tr><th></th>${fresh ? '' : '<th>今のデータ</th>'}<th>ファイル${d && !isNaN(d) ? `(${d.toLocaleDateString('ja-JP')} 書き出し)` : ''}</th></tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th>${fresh ? '' : `<td>${r[1]}</td>`}<td>${fresh ? r[2].replace('(今のまま残す)', '') : r[2]}</td></tr>`).join('')}</tbody></table>
+      <p class="sub" style="margin-top:10px;">${fresh ? 'このファイルの中身で始めます。見本の数字は残りません。' : '足し合わせではなく、入れ替えです。今のデータは控えを1回分残すので、「復元の前に戻す」で戻せます。'}</p>${!fresh && now.last && f.last && f.last < now.last ? '<p style="margin-top:8px;"><strong>ファイルのほうが古いデータです。</strong></p>' : ''}`;
   }
+  document.getElementById('importOk').textContent = wizardOpen() ? 'このファイルで始める' : '今のデータと入れ替える';
   document.getElementById('importBody').innerHTML = html;
   const dlg = document.getElementById('importDialog');
   if (!dlg.open) dlg.showModal();
@@ -3120,7 +3156,9 @@ function afterReplace() {
 function applyImport() {
   if (!pendingImport) return;
   if (['othertab', 'keep'].includes(saveBlock) || readRaw() !== lastRaw) { closeImport(); if (saveBlock !== 'keep') saveBlock = 'othertab'; renderNotices(); saved(''); return; }
-  const kept = keepImportCopy(pendingImport);
+  const fresh = wizardOpen();
+  if (fresh) emptyStart(); // 初期設定の途中にあるのは見本だけ。控えも残さない
+  const kept = fresh || keepImportCopy(pendingImport);
   if (!kept) { // 控えを置けないときは、ファイルに書き出してから進む
     if (!confirm('このブラウザに控えを残す空きがありません。今のデータをファイルに書き出してから入れ替えます。よろしいですか?')) return;
     download(exportText(), `rehaboard_before_import_${localToday()}.json`);
@@ -3128,10 +3166,11 @@ function applyImport() {
   const totals = noticeState().totals || null, next = pendingImport;
   setNotice('totals', null);
   closeImport();
-  if (replaceAll(next, kept ? '復元しました。「復元の前に戻す」で取り消せます' : '復元しました。前のデータは、いま書き出したファイルにあります', totals)) {
+  if (replaceAll(next, fresh ? '復元しました' : kept ? '復元しました。「復元の前に戻す」で取り消せます' : '復元しました。前のデータは、いま書き出したファイルにあります', totals)) {
     setNotice('totalsBefore', totals); // 「復元の前に戻す」で、知らせの状態も戻す
     if (!kept) try { localStorage.removeItem(BACKUP_KEY); } catch (e) {} // もっと前の復元の控えに、誤って戻らないように
   }
+  if (fresh && (!saveBlock || memoryOnly())) { try { localStorage.setItem(WIZARD_DONE_KEY, 'true'); } catch (e) {} hideWizard(); }
   renderAll();
 }
 // データをまるごと入れ替えて保存する。保存できなければ、画面も元のデータに戻す
@@ -3165,7 +3204,7 @@ function undoImport() {
 function resetAllData() {
   if (!confirm('全データをリセットして初期状態に戻しますか?\nこのブラウザに残した控えもすべて消え、取り消せません。必要なら先に「JSON エクスポート」をしてください。')) return;
   if (!confirm('本当によろしいですか?このブラウザの RehaBoard のデータがすべて消えます。')) return;
-  const mine = () => [STORAGE_KEY, BACKUP_KEY, LAST_EXPORT_KEY, NOTICE_KEY, WIZARD_DONE_KEY, FIRST_STEPS_KEY, ...keysOf(BROKEN_KEY), ...keysOf(OLD_COPY_KEY)].filter(k => readKey(k) !== null);
+  const mine = () => [STORAGE_KEY, CALENDAR_KEY, BACKUP_KEY, LAST_EXPORT_KEY, NOTICE_KEY, WIZARD_DONE_KEY, FIRST_STEPS_KEY, ...keysOf(BROKEN_KEY), ...keysOf(OLD_COPY_KEY)].filter(k => readKey(k) !== null);
   try { mine().forEach(k => localStorage.removeItem(k)); } catch (e) {}
   if (mine().length || storageTrouble === 'denied') { toast('消せませんでした。ブラウザがデータの変更を許していません。ブラウザの設定で、このサイトのデータを消してください'); renderAll(); return; }
   sheetDirty = false; reviewDirty = false; unsaved = false;
@@ -3241,14 +3280,16 @@ function renderPatientSummary() {
     const within30 = tsubu.filter(p => { const d = getDaysLeft(p); return d !== null && d <= ALERT_DAYS; });
     const totalFreq = tsubu.reduce((s, p) => s + (parseInt(p.freq, 10) || 0), 0);
     return `<tr>
-      <td><strong>${escapeAttr(pt.name)}</strong>${pt.active ? '' : ' <span class="na">(無効。引き継ぎを確かめてください)</span>'}</td>
-      <td>${my.length}</td>
-      <td>${tsubu.length}</td>
-      <td>${tyu.length}</td>
-      <td>${within30.length > 0 ? `<span style="color:var(--red);font-weight:600">${within30.length}</span>` : '0'}</td>
-      <td>${totalFreq}</td>
+      <td><strong>${escapeAttr(pt.name)}</strong>${pt.active ? '' : ' <span class="na">(無効)</span>'}</td>
+      <td class="n">${my.length}</td>
+      <td class="n">${tsubu.length}</td>
+      <td class="n">${tyu.length}</td>
+      <td class="n">${within30.length > 0 ? `<span style="color:var(--red);font-weight:600">${within30.length}</span>` : '0'}</td>
+      <td class="n">${totalFreq}</td>
     </tr>`;
   }).join('');
+  const gone = ptsWithPatients().filter(p => !p.active).map(p => p.name);
+  document.getElementById('patientInactive').textContent = gone.length ? `${gone.join('、')}は無効にした担当者です。担当の患者が残っているので、引き継ぎを確かめてください。` : '';
 }
 
 function renderHandoverItem(label, value) {
@@ -3304,11 +3345,11 @@ function renderPatients() {
     const within30 = list.filter(p => p.status === '通院中').filter(p => { const d = getDaysLeft(p); return d !== null && d <= ALERT_DAYS; }).length;
     const safeId = 'g' + groupNo; // 名前や ID から作ると、日本語の ID どうしが同じ印になる
 
-    html.push(`<tr class="therapist-group-header" tabindex="0" onclick="toggleTherapistGroup('${safeId}')">
+    html.push(`<tr class="therapist-group-header" tabindex="0" aria-expanded="true" id="grp-${safeId}" onclick="toggleTherapistGroup('${safeId}')">
       <td colspan="12" style="background:var(--paper-2,#F4F1E8);padding:14px 16px;cursor:pointer;border-top:1px solid var(--border);">
         <span id="grp-arrow-${safeId}" style="display:inline-block;width:14px;margin-right:10px;color:var(--shu-deep);font-weight:700;">▼</span>
         <strong style="font-size:14px;">${escapeAttr(ptName)}</strong>
-        <span style="color:var(--dim);font-weight:400;font-size:13px;margin-left:14px;">担当 ${list.length}名 / 通院中 ${tsubuCount}名${within30 > 0 ? ` / <span style="color:var(--red);font-weight:600">残30日以下 ${within30}名</span>` : ''}</span>
+        <span class="cnt" style="color:var(--dim);font-weight:400;font-size:13px;margin-left:14px;">担当 ${list.length}名 / 通院中 ${tsubuCount}名${within30 > 0 ? ` / <span style="color:var(--red);font-weight:600">残30日以下 ${within30}名</span>` : ''}</span>
       </td>
     </tr>`);
 
@@ -3331,22 +3372,24 @@ function renderPatients() {
       const main = (p.handover && p.handover.main) || p.note || '';
       const safePid = 'p' + rowNo++;
 
-      html.push(`<tr class="therapist-row therapist-group-${safeId}" data-pid="${escapeAttr(p.id)}" tabindex="0" style="${rowBg}cursor:pointer;" onclick="toggleHandover('${safePid}', event)">
-        <td><strong>${escapeAttr(p.id)}</strong></td>
-        <td class="nw">${daysHtml}</td>
-        <td class="nw">${escapeAttr(p.startDate || '-')}</td>
+      const pill = `<span class="patient-status-pill ${statusClass}">${escapeAttr(p.status)}</span>`, freq = p.freq ? `週${escapeAttr(p.freq)}回` : '';
+      const btns = `<button type="button" class="btn btn-secondary btn-sm" data-edit="${escapeAttr(p.id)}" aria-label="${escapeAttr(p.id)}を編集">編集</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-del="${escapeAttr(p.id)}" aria-label="${escapeAttr(p.id)}を削除">削除</button>`;
+      // .wide は広い画面の列。狭い画面では .c-facts の1行と、開いた中にまとめる
+      html.push(`<tr class="therapist-row therapist-group-${safeId}" data-pid="${escapeAttr(p.id)}" tabindex="0" aria-expanded="false" style="${rowBg}cursor:pointer;" onclick="toggleHandover('${safePid}', event)">
+        <td class="nw"><strong>${escapeAttr(p.id)}</strong></td>
+        <td class="nw c-left">${daysHtml}</td>
+        <td class="nw wide">${escapeAttr(p.startDate || '-')}</td>
         <td>${escapeAttr(p.category || '-')}</td>
-        <td class="nw"><span class="patient-status-pill ${statusClass}">${escapeAttr(p.status)}</span></td>
-        <td class="nw">${p.freq ? `週${escapeAttr(p.freq)}回` : '-'}</td>
-        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeAttr(main)}">${escapeAttr(main || '-')}</td>
-        <td class="nw">${escapeAttr(p.sex || '-')}</td>
-        <td class="nw">${escapeAttr(p.ageGroup || '-')}</td>
-        <td class="nw">${escapeAttr(p.insurance || '-')}</td>
-        <td class="nw">${escapeAttr(p.initDate || '-')}</td>
-        <td style="white-space:nowrap">
-          <button class="btn btn-secondary btn-sm" data-edit="${escapeAttr(p.id)}">編集</button>
-          <button class="btn btn-secondary btn-sm" data-del="${escapeAttr(p.id)}">削除</button>
-        </td>
+        <td class="nw wide">${pill}</td>
+        <td class="nw wide">${freq || '-'}</td>
+        <td class="wide" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeAttr(main)}">${escapeAttr(main || '-')}</td>
+        <td class="nw wide">${escapeAttr(p.sex || '-')}</td>
+        <td class="nw wide">${escapeAttr(p.ageGroup || '-')}</td>
+        <td class="nw wide">${escapeAttr(p.insurance || '-')}</td>
+        <td class="nw wide">${escapeAttr(p.initDate || '-')}</td>
+        <td class="nw wide">${btns}</td>
+        <td class="only-narrow c-facts">${pill} ${[freq, p.sex, p.ageGroup, p.insurance].filter(Boolean).map(escapeAttr).join(' / ')}</td>
       </tr>`);
 
       // 申し送り展開行
@@ -3373,7 +3416,9 @@ function renderPatients() {
       html.push(`<tr class="therapist-group-${safeId} handover-detail" id="handover-${safePid}" style="display:none;">
         <td colspan="12" style="padding:16px 26px;background:#FAFAF7;border-top:1px solid var(--border);border-bottom:2px solid var(--border);">
           <div style="font-size:13px;font-weight:700;margin-bottom:8px;">申し送り — ${escapeAttr(p.id)}</div>
+          <p class="sub only-narrow">起算日 ${escapeAttr(p.startDate || '未入力')} / 初回介入日 ${escapeAttr(p.initDate || '未入力')}</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 32px;">${hvHtml}</div>
+          <div class="hv-act only-narrow">${btns}</div>
         </td>
       </tr>`);
     });
@@ -3400,6 +3445,8 @@ function toggleTherapistGroup(safeId) {
       r.style.display = isHidden ? '' : 'none';
     }
   });
+  document.querySelectorAll(`tr.therapist-row.therapist-group-${safeId}`).forEach(r => r.setAttribute('aria-expanded', 'false'));
+  document.getElementById(`grp-${safeId}`)?.setAttribute('aria-expanded', String(isHidden));
   if (arrow) arrow.textContent = isHidden ? '▼' : '▶';
 }
 
@@ -3408,11 +3455,19 @@ function toggleHandover(safePid, event) {
   if (event && event.target && (event.target.tagName === 'BUTTON' || event.target.closest && event.target.closest('button'))) return;
   const row = document.getElementById(`handover-${safePid}`);
   if (!row) return;
-  row.style.display = row.style.display === 'none' ? '' : 'none';
+  const open = row.style.display === 'none';
+  row.style.display = open ? '' : 'none';
+  row.previousElementSibling?.setAttribute('aria-expanded', String(open));
 }
 
 // 編集中の患者ID(新規時は null)
 let _editingPatientId = null;
+// 開いたときの内容。変わっていれば、閉じる前に確かめる
+let patientFormBefore = '';
+const patientFormText = () => [...document.querySelectorAll('#patientModalOverlay input, #patientModalOverlay select, #patientModalOverlay textarea')].map(e => e.value).join('\n--\n');
+// 押し始めた場所。欄の中から外へ引いて離したとき(文字を選ぶとき)に、背景を押したと取り違えない
+let pressedOn = null;
+document.addEventListener('pointerdown', (e) => { pressedOn = e.target; }, true);
 
 function openPatientModal(mode, patient) {
   // PT セレクタを生成
@@ -3494,6 +3549,7 @@ function openPatientModal(mode, patient) {
   }
 
   modalReturn = document.activeElement;
+  patientFormBefore = patientFormText();
   document.getElementById('patientModalOverlay').classList.add('show');
   // フォーカスを ID 欄(新規時) or 担当PT(編集時)へ
   setTimeout(() => {
@@ -3502,7 +3558,8 @@ function openPatientModal(mode, patient) {
   }, 50);
 }
 
-function closePatientModal() {
+function closePatientModal(done) {
+  if (done !== true && patientFormText() !== patientFormBefore && !confirm('書いた内容は、まだ保存していません。保存せずに閉じますか?')) return;
   document.getElementById('patientModalOverlay').classList.remove('show');
   if (modalReturn?.isConnected) modalReturn.focus();
   _editingPatientId = null;
@@ -3562,7 +3619,7 @@ function savePatientFromModal() {
     saved(data.startDate ? '登録しました' : '登録しました。起算日が空なので、残りの日数は出しません');
   }
 
-  closePatientModal();
+  closePatientModal(true);
   renderPatientPage();
 }
 
@@ -3643,6 +3700,7 @@ function showWizard() {
   document.getElementById('wizFacility').focus();
 }
 
+const wizardOpen = () => document.getElementById('wizardOverlay').classList.contains('show');
 function hideWizard() {
   const overlay = document.getElementById('wizardOverlay');
   if (overlay) overlay.classList.remove('show');
@@ -3698,7 +3756,7 @@ function renderFirstSteps() {
   const md = dailyData[cmKey()] || {};
   const entered = Object.values(md).some(a => Array.isArray(a) && a.length > 0);
   const sampleMonth = MONTHS.findIndex(m => m.key === '2026-04');
-  const hasSample = sampleMonth >= 0 && cmKey() !== '2026-04' && Object.values(dailyData['2026-04'] || {}).some(a => Array.isArray(a) && a.length > 0);
+  const hasSample = sampleMonth >= 0 && cmKey() !== '2026-04' && sampleCount() > 0; // 復元した自分の4月を、見本と呼ばない
   el.innerHTML = `
     <h3 class="card-title" id="firstStepsTitle">はじめの3つ</h3>
     <ol>
@@ -3875,6 +3933,7 @@ function init() {
 
   // キーボード: 目次(role="button")と開閉できる行を Enter / Space で押せるように。Esc で窓と目次を閉じる
   document.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return; // 日本語の変換中のキーは、変換のためのもの
     const modal = document.querySelector('.kpi-help-overlay.show, .patient-modal-overlay.show, .wizard-overlay.show');
     if (e.key === 'Escape') {
       if (document.querySelector('#kpiHelpOverlay.show')) closeKpiHelp();

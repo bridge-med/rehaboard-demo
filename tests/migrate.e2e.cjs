@@ -136,4 +136,25 @@ run({
     assert.match(await x.notices(), /書き出しておいてください/); assert.equal(await x.raw('rb_state_before_update'), null);
     await x.close();
   },
+  '前の版で保存しても、新しい版で決めた診療の曜日と休診日が残る': async () => {
+    const x = await open({ state: V1 });
+    await x.page.evaluate(() => { confirmTotals(); calendar = { ...calendar, dows: [1, 2, 3, 5, 6], confirmed: true }; closeRange('2026-12-29', '2027-01-03'); });
+    const want = (await x.stored()).calendar, total = () => x.page.evaluate(() => monthCtx('2026-12').st.total), before = await total();
+    const inOld = () => x.page.evaluate((id) => { navigate('data-input'); const set = (k, v) => { document.getElementById(k).value = v; }; set('inputPt', id); set('inputDate', '2026-12-22'); set('inputUnits', '7'); set('inputPatients', '3'); set('inputNotes', ''); saveInput(); }, base.PTS.find((p) => p.active).id);
+    await x.load('old'); await inOld();
+    assert.equal((await x.stored()).calendar, undefined, '前の版が営業日の設定を残すようになった(この検査を見直す)');
+    await x.load('new');
+    assert.deepEqual(await x.page.evaluate(() => JSON.parse(JSON.stringify(calendar))), want, '営業日の設定が消えた');
+    assert.equal(await total(), before);
+    assert.doesNotMatch(await x.notices(), /営業日の数え方を確かめてください|これまでの実績を合計に入れました/);
+    await x.page.evaluate(() => { navigate('data-input'); saveState(); }); assert.deepEqual((await x.stored()).calendar, want);
+    // 前の版で別の施設のファイルを読み込んだときは、写しを使わず、推し量って確かめてもらう
+    await x.load('old'); await x.page.evaluate(() => { document.getElementById('facilityName').value = '架空の別の施設'; saveState(); });
+    await x.load('new'); assert.equal(await x.page.evaluate(() => calendar.confirmed), false);
+    // 全データリセットで、写しも消える
+    await x.page.evaluate(() => resetAllData());
+    assert.deepEqual(await x.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('rb_') && k !== 'rb_license')), []);
+    assert.deepEqual(x.S.errors, []);
+    await x.close();
+  },
 });

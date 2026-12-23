@@ -348,4 +348,87 @@ run({
     assert.deepEqual((await x.stored()).patients.slice(0, was.length), was);
     await x.close();
   },
+  '患者の登録の途中で、欄の外で指を離しても、背景を押しても、Esc でも、書いた内容を確かめずに消さない': async () => {
+    const x = await open({ state: V1 });
+    await x.page.evaluate(() => { navigate('patients'); addPatientDialog(); });
+    await x.page.fill('#pmHvMain', '(架空の例)階段の下りで右膝が痛む');
+    const box = await x.page.locator('#pmHvMain').boundingBox();
+    // 文字を選ぶつもりで、欄の中から窓の外へ引いて離す
+    await x.page.mouse.move(box.x + 120, box.y + 12); await x.page.mouse.down(); await x.page.mouse.move(60, box.y + 12, { steps: 5 }); await x.page.mouse.up();
+    assert(await x.page.isVisible('#patientModalOverlay.show'), '欄の外で離しただけで閉じた');
+    assert.deepEqual(x.S.dialogs, []);
+    x.S.answer = false; // 「閉じますか」に、いいえ
+    for (const act of [() => x.page.keyboard.press('Escape'), () => x.page.mouse.click(40, 40), () => x.page.click('#patientModalOverlay .patient-modal-close'), () => x.page.click('#patientModalOverlay .patient-modal-footer .btn-secondary')]) {
+      const n = x.S.dialogs.length; await act();
+      assert.match(x.S.dialogs[n] || '', /保存していません/, '確かめずに閉じた');
+      assert.equal(await x.page.inputValue('#pmHvMain'), '(架空の例)階段の下りで右膝が痛む');
+      assert(await x.page.isVisible('#patientModalOverlay.show'));
+    }
+    // 日本語の変換中の Esc は、変換の取り消し。窓には使わない
+    const before = x.S.dialogs.length;
+    await x.page.evaluate(() => document.getElementById('pmHvMain').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true })));
+    assert.equal(x.S.dialogs.length, before);
+    x.S.answer = true; await x.page.keyboard.press('Escape');
+    assert(!(await x.page.isVisible('#patientModalOverlay.show')));
+    // 何も書いていなければ、確かめずに閉じる。保存した後も聞かない
+    await x.page.evaluate(() => addPatientDialog()); const n = x.S.dialogs.length;
+    await x.page.keyboard.press('Escape'); assert.equal(x.S.dialogs.length, n);
+    await x.page.evaluate(() => addPatientDialog()); await x.page.fill('#pmCategory', '膝OA'); await x.page.click('#patientModalOverlay .btn-primary');
+    assert.equal(x.S.dialogs.length, n); assert(!(await x.page.isVisible('#patientModalOverlay.show')));
+    assert.deepEqual(x.S.errors, []);
+    await x.close();
+  },
+  '初期設定の画面から、書き出したファイルで始められる。復元した自分の実績を、見本と呼ばない': async () => {
+    const file = path.join(require('os').tmpdir(), 'rb-e2e', 'mine.json'); fs.mkdirSync(path.dirname(file), { recursive: true });
+    // 2026年4月にも実績がある、架空の施設の書き出し
+    const mine = JSON.parse(V1); const days = ['01', '02', '03', '06', '07', '08', '09', '10'];
+    mine.MONTHS = [{ key: '2026-04', label: '2026年4月', year: 2026, month: 4, bizDays: 21 }, ...mine.MONTHS.filter((m) => m.key > '2026-04')];
+    mine.dailyData['2026-04'] = Object.fromEntries(mine.PTS.map((p, i) => [p.id, days.map((d) => ({ date: `2026-04-${d}`, units: 30 + i, patients: 11, newPatients: 0, plans: 0, cancel: 0, notes: '' }))]));
+    fs.writeFileSync(file, JSON.stringify({ ...mine, exportDate: '2026-12-20T09:00:00.000Z', version: 'rb-v3.0' }));
+    const x = await open({});
+    await x.page.waitForSelector('#wizardOverlay.show');
+    const [ch] = await Promise.all([x.page.waitForEvent('filechooser', { timeout: 5000 }), x.page.click('#wizardOverlay button:has-text("書き出したファイル")')]);
+    await ch.setFiles(file); await x.page.waitForSelector('#importDialog[open]');
+    assert.doesNotMatch(await x.page.innerText('#importBody'), /今のデータ/, '見本を「今のデータ」と呼んでいる');
+    await x.page.click('#importDialog button:has-text("やめる")'); assert(await x.page.isVisible('#wizardOverlay.show'), 'やめたのに初期設定が閉じた');
+    await x.page.setInputFiles('#importFile', file); await x.page.click('#importOk');
+    assert.match(await x.toast(), /^復元しました/);
+    assert(!(await x.page.isVisible('#wizardOverlay.show')));
+    assert.deepEqual(rows(await x.stored()), rows(mine)); assert.equal((await x.stored()).facilityName, mine.facilityName);
+    assert.equal(await x.raw('rb_state_before_import'), null, '見本を「復元の前のデータ」として残した');
+    assert.doesNotMatch(await x.page.innerText('#page-dashboard'), /サンプル|見本/);
+    // スキップしてから復元しても、自分の4月を見本と呼ばない
+    await x.page.evaluate(() => { localStorage.setItem('rb_first_steps', 'show'); renderAll(); });
+    assert.doesNotMatch(await x.page.innerText('#firstSteps'), /サンプル/);
+    await x.load('new'); assert(!(await x.page.isVisible('#wizardOverlay.show')), '開き直すと初期設定が出た');
+    assert.deepEqual(x.S.errors, []);
+    await x.close();
+  },
+  'スマートフォンの幅: 欄に触れても画面が拡大しない大きさの文字で、担当患者の一覧が縦に潰れない': async () => {
+    const o = JSON.parse(V1); o.patients.push({ ...o.patients[0], id: 'K-2026-1001', category: '大腿骨頸部骨折 術後(架空の例)', startDate: '2026-09-01', status: '通院中', ptId: 'tanaka' });
+    for (const width of [320, 390]) {
+      const x = await open({ state: JSON.stringify(o), vp: { width, height: 844 } });
+      for (const g of ['data-input', 'patients', 'briefing', 'monthly-review', 'targets', 'settings']) {
+        await x.page.evaluate((v) => navigate(v), g);
+        const small = await x.page.evaluate(() => [...document.querySelectorAll('.page.active input:not([type=checkbox]):not([type=radio]):not([type=file]), .page.active select, .page.active textarea')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.id || e.dataset.k || e.className));
+        assert.deepEqual(small, [], `${width} ${g}: 16px 未満の欄`);
+        assert(await x.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${g}: 横にはみ出した`);
+      }
+      await x.page.evaluate(() => { navigate('patients'); addPatientDialog(); });
+      assert.deepEqual(await x.page.evaluate(() => [...document.querySelectorAll('#patientModalOverlay input, #patientModalOverlay select, #patientModalOverlay textarea')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length), 0);
+      await x.page.evaluate(() => closePatientModal());
+      const r = await x.page.locator('tr[data-pid="K-2026-1001"]').boundingBox();
+      assert(r.width <= width, `${width}: 行の幅 ${r.width}`); assert(r.height < 190, `${width}: 1人の行の高さが ${r.height}px`);
+      // 行を押すと申し送りが開き、もう一度で閉じる
+      await x.page.click('tr[data-pid="K-2026-1001"]', { position: { x: 20, y: 12 } });
+      assert.equal(await x.page.getAttribute('tr[data-pid="K-2026-1001"]', 'aria-expanded'), 'true');
+      assert(await x.page.isVisible('tr[data-pid="K-2026-1001"] + tr.handover-detail'));
+      const btn = await x.page.locator('tr[data-pid="K-2026-1001"] + tr.handover-detail [data-edit]').boundingBox();
+      assert(btn && btn.x >= 0 && btn.x + btn.width <= width && btn.height >= 44, `${width}: 編集のボタンに届かない ${JSON.stringify(btn)}`);
+      await x.page.click('tr[data-pid="K-2026-1001"]', { position: { x: 20, y: 12 } });
+      assert(!(await x.page.isVisible('tr[data-pid="K-2026-1001"] + tr.handover-detail')));
+      assert.deepEqual(x.S.errors, []);
+      await x.close();
+    }
+  },
 });
