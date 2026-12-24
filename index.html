@@ -1784,18 +1784,20 @@ generateSamplePatients();
 
 // 見本の「1日の枠」と振り返り(架空の例)。商品版の初期設定で「空の状態から始める」を選ぶと消える
 Object.values(ptDetailTargets).forEach(d => { [['tanaka', 20], ['sato', 18], ['suzuki', 16], ['yamada', 14], ['kimura', 16]].forEach(([id, n]) => { d[id].capacity = n; }); });
-function sampleReview(key, prevKey) {
-  const near = [prevKey, key].map(k => ({ md: dailyData[k] })), days = RBCalc.byWeekday(near).sort((a, b) => b.cancelRate - a.cancelRate);
+function sampleReview(key) {
+  // 分析の「曜日ごとの体制とキャンセル」と同じ、表示中の月までの直近3か月で数える
+  const at = MONTHS.findIndex(m => m.key === key), span = MONTHS.slice(Math.max(0, at - 2), at + 1).filter(m => dailyData[m.key] && RBCalc.workedDates(dailyData[m.key]).size);
+  const near = span.map(m => ({ md: dailyData[m.key] })), days = RBCalc.byWeekday(near).sort((a, b) => b.cancelRate - a.cancelRate);
   const s = near.reduce((t, x) => { const m = RBCalc.sumMonth(x.md); return { c: t.c + m.cancel, p: t.p + m.patients }; }, { c: 0, p: 0 });
   return {
     good: '(架空の例)初回の終わりに次回の予約を取る運用を、全員で始めた',
-    blocks: [{ name: `キャンセルが${days[0].label}曜に多い`, num: `${days[0].label}曜 ${days[0].cancelRate.toFixed(1)}% / 全体 ${RBCalc.cancelRate(s.c, s.p).toFixed(1)}%(${Number(prevKey.slice(5))}〜${Number(key.slice(5))}月)`, reason: '前日の確認の連絡が、担当者まかせになっている' }],
+    blocks: [{ name: `キャンセルが${days[0].label}曜に多い`, num: `${days[0].label}曜 ${days[0].cancelRate.toFixed(1)}% / 全体 ${RBCalc.cancelRate(s.c, s.p).toFixed(1)}%(${Number(span[0].key.slice(5))}〜${Number(key.slice(5))}月)`, reason: '前日の確認の連絡が、担当者まかせになっている' }],
     action: { content: '予約の前日に、受付から確認の連絡を入れる', owner: '主任と受付', metric: '曜日ごとのキャンセル率', due: '次の月次レビュー', stop: '受付の負担が増えたら、対象を初回と2回目に絞る' },
     consult: '確認の連絡を、受付の業務に加えてよいか', author: '', share: '',
   };
 }
 if (IS_DEMO) Object.values(deptTargets).forEach(t => { t.cancelRate = 5; }); // 見本の施設が決めた目安として
-if (IS_DEMO) window.reviews = { '2026-03': sampleReview('2026-03', '2026-02'), '2026-04': sampleReview('2026-04', '2026-03') };
+if (IS_DEMO) window.reviews = { '2026-03': sampleReview('2026-03'), '2026-04': sampleReview('2026-04') };
 
 
 // ===================================================================

@@ -165,6 +165,21 @@ run({
     assert.match(t, /読み込み直すと消えます/); assert.doesNotMatch(t, /保存しました/);
     await x.close();
   },
+  'デモの見本の振り返りに書いた数と期間が、曜日ごとの表と同じ': async () => {
+    const x = await open({ demo: true });
+    const all = await x.page.evaluate(() => Object.entries(window.reviews).map(([key, v]) => {
+      currentMonthIdx = MONTHS.findIndex((m) => m.key === key); navigate('pt-list');
+      return { key, num: v.blocks[0].num, period: document.getElementById('weekdayPeriod').textContent,
+        rows: Object.fromEntries([...document.querySelectorAll('#weekdayTable tbody tr')].map((t) => [t.children[0].textContent, t.children[6].textContent])) };
+    }));
+    assert.equal(all.length, 2);
+    for (const { key, num, period, rows } of all) {
+      const [, day, rate, from, to] = num.match(/^(.)曜 ([\d.]+%) \/ 全体 [\d.]+%\((\d+)〜(\d+)月\)$/);
+      assert.equal(rows[day], rate, `${key}: 見本は ${day}曜 ${rate}、表は ${rows[day]}`);
+      const [a, b] = [...period.matchAll(/(\d+)月/g)].map((m) => m[1]); assert.deepEqual([from, to], [a, b], `${key}: 期間`);
+    }
+    await x.close();
+  },
   '欄をすべて埋めた月の途中の院長報告が、A4 1枚に収まる': async () => {
     if ((process.env.BROWSER || 'chromium') !== 'chromium') { console.log('対象外(PDF にできるのは Chromium だけ)'); return; }
     const x = await open({ state: V1 });
